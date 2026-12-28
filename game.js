@@ -23,7 +23,36 @@ $('#sound').onclick=()=>{
 }
 
 
-const frames=Array.from({length:22},(_,i)=>{let img=new Image;img.src='f'+String(i+1).padStart(4,'0')+'.jpg';return img})
+// Both pre-rendered encounters run on the same 20 fps clock as the Blender scene.
+function loadTake(prefix,total){
+ return Array.from({length:total},(_,i)=>{
+  const image=new Image()
+  image.decoding='async'
+  image.alt=''
+  image.draggable=false
+  image.src=prefix+String(i+1).padStart(4,'0')+'.jpg?v=8'
+  return image
+ })
+}
+const guestFrames=loadTake('f',22)
+let flashRun=0
+function playTake(target,pics,impact,sound,active,done){
+ const start=performance.now()
+ let struck=false,previous=-1
+ function tick(now){
+  if(!active())return
+  const i=Math.max(0,Math.floor((now-start)/50))
+  if(i>=pics.length){done();return}
+  if(i!==previous){
+   previous=i
+   if(!struck&&i>=impact-1){struck=true;foley(sound)}
+   const img=pics[i]
+   if(img.complete&&img.naturalWidth)target.replaceChildren(img)
+  }
+  requestAnimationFrame(tick)
+ }
+ requestAnimationFrame(tick)
+}
 function noise(sec,vol){
  if(!enabled)return
  let b=audio.createBuffer(1,audio.sampleRate*sec,audio.sampleRate),v=b.getChannelData(0)
@@ -37,15 +66,22 @@ function fx(id){
  if(id==='tape')return playTape()
  if(id==='knock'){for(let i of [0,.33,1.4])tone(83,.22,i,.17);return}
  if(id==='ping'){tone(620);tone(775,.4,.11);return}
+ const token=++flashRun,active=()=>token===flashRun&&!box.hidden
+ box.replaceChildren()
  box.hidden=false
  if(id==='visitor'){
- let i=0;box.style.filter='brightness(2.4)';let handle=setInterval(()=>{
-  if(i===10){noise(.85,.32);tone(64,1,0,.21);tone(397,.5,0,.055)}
-  box.style.backgroundImage='url('+frames[i++].src+')'
-  if(i===22){clearInterval(handle);setTimeout(clear,120)}
- },50)
- }else{box.innerHTML=scene(3);noise(.55,.26);tone(99,.7,0,.18);setTimeout(clear,460)}
- function clear(){box.hidden=true;box.innerHTML='';box.style.cssText=''}
+  box.classList.add('guest')
+  foley('intake')
+  playTake(box,guestFrames,11,'bite',active,()=>{box.replaceChildren();setTimeout(clear,105)})
+  setTimeout(clear,1450)
+ }else{
+  box.classList.remove('guest')
+  box.innerHTML=scene(3);noise(.55,.26);tone(99,.7,0,.18);setTimeout(clear,460)
+ }
+ function clear(){
+  if(!active())return
+  box.hidden=true;box.replaceChildren();box.classList.remove('guest')
+ }
 }
 function scene(i){return `<div class="scene s${i%4}" style="${i>=4?'background-image:url(trip.png)':''}"></div>`}
 function button(label,act,cls=''){return `<button class="${cls}" data-act="${act}">${label}</button>`}

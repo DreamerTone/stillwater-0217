@@ -73,6 +73,28 @@ function foley(id){
  case 'run':
   for(let i=0;i<6;i++)thud(i*.26-i*i*.013,(i%2?-.61:.6),.3+i*.13)
   break
+ case 'hinge':
+  thud(.01,-.55,.53);air(.12,.71,510,1670,.049,.31,.13,4)
+  wire(.13,.61,174,94,.016,-.19,.13)
+  for(let i=0;i<4;i++)air(.16+i*.093,.17,963-i*128,350,.044,.3-i*.15,.02,6)
+  air(.53,.54,403,1456,.052,.0,.29,1.9)
+  break
+ case 'intake':
+  air(.003,.47,324,1855,.085,-.37,.25,1.6);hum(.001,.48,63,83,.045,.2,.31);break
+ case 'bite':case 'breach':{
+  // Two unstable pitches with a second, delayed voice under the first.
+  const high=id==='breach'
+  thud(0,.04,1.43)
+  air(0,.29,2600,460,.22,.27,.004)
+  for(const [pitch,pan,delay] of [[high?438:263,-.41,0],[high?269:386,.47,.039]]){
+   wire(delay,.18,pitch*.56,pitch,.066,pan,.009)
+   wire(delay+.085,.63,pitch,pitch*.43,.057,pan,.064)
+   hum(delay+.02,.51,pitch*1.93,pitch*.91,.027,-pan,.029)
+   air(delay+.044,.68,1540,770,.098,pan,.088,3)
+  }
+  if(high){thud(.57,-.23,.54);air(.62,.62,2740,536,.059,.15,.066)}
+  break
+ }
  case 'hit':
   thud(.002,.1,1.4);air(0,.95,2700,230,.24,-.16,.003)
   for(const [i,f] of [49,74,121,310,438,596,773].entries()){
@@ -84,8 +106,7 @@ function foley(id){
 }
 function playCue(id){foley(id);send({cue:id})}
 function primeRush(){
- if(track.length)return
- for(let i=1;i<=42;i++){const im=new Image;im.src='rush/r'+String(i).padStart(4,'0')+'.jpg';track.push(im)}
+ if(!track.length)track=loadTake('rush/r',42)
 }
 function fracture(kind){
  const token=++cutCounter,layer=document.createElement('div')
@@ -112,17 +133,11 @@ function fracture(kind){
  }else if(kind==='overhead'){
   primeRush()
   layer.classList.add('full','darkrun')
-  const t0=performance.now();let hitSound=false;end(2800)
-  function run(now){
-   if(!layer.isConnected)return
-   const i=Math.max(0,Math.floor((now-t0)/49))
-   if(i>=42){blank();end(400);return}
-   if(i>25&&!hitSound){hitSound=true;foley('hit')}
-   const pic=track[i]
-   if(pic?.naturalWidth&&layer.firstChild!==pic)layer.replaceChildren(pic)
-   requestAnimationFrame(run)
-  }
-  foley('run');requestAnimationFrame(run)
+  foley('hinge')
+  end(2800)
+  playTake(layer,track,27,'breach',()=>layer.isConnected&&cutCounter===token,()=>{
+   blank();end(400)
+  })
  }else if(kind==='drown'){
   layer.innerHTML=photoPlate(29);foley('water')
   later(1300,()=>fill(30));later(2040,blank);later(2810,()=>hit(31))

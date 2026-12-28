@@ -69,7 +69,7 @@ bind 0V|Whose device keeps the original?|There’s enough space for one unaltere
 savedseat 1P25 seat|Passenger 14 · Original|{bind?One copy saved. The other device has a blank space where the photo used to be.~The server has made a new folder called Unclaimed. It is already full.} The woman has her own ticket in her lap. In the little white box marked destination are two words. YOUR ROOM. {seal?A folded statement sticks out of the seat pocket.~The passenger count clicks up with every letter of your name.}|Close the album|Turn the photo face down
 address 1M|transfer light’s on. don’t accept anything from me for the next minute|both my hands are flat on the table. i didn’t send that
 @challenge|Silver backing|2:51
-againcam 0M|hey can you get the tiny you next to your name to stop looking down when you type|are you back? apparently you’d like to share a mirror with me
+againcam 0M|{fear:yes?no. why? ~i see it too. }can you get the tiny you next to your name to stop looking down when you type|{fear:yes?no. why? ~}apparently you’d like to share a mirror with me
 sink 1P27 drip|Rental inventory · Upstairs washroom|{againcam?The little face beside the name looks down into the basin.~A sharing request appears in the glass. Both names are already ticked.} It’s the little washroom off the kitchen. The sink with the chipped corner. A soap dish you remember leaving on the windowsill. Every surface is wet except for two clean tracks running down the glass at the height of your eyes.|Wipe the left side|Wipe the right side
 cleanpane 1L27 glass|Silver backing · Slide to clear the fog|The water on this side is cool enough to sting. As you drag across the glass a second print tries to meet yours from the other side. The prints line up except for one finger. It bends the wrong way.|Leave a handprint|Take your hand away
 mirrorword 1M|{cleanpane?zoom in on your print. there’s something in one of the little lines~hands off. both of us. why’s there still a hand there?}|check the date. they took that mirror out in 1998
@@ -80,7 +80,10 @@ wave 0M|was gonna ask if you saw that too but i’d quite like to sleep again so
 mirrorchoice 1M|i was trying to close the window. that’s all>product|tilt your screen. just enough so you can’t see your face>sideways
 sideways 0M|ok i’m out of the picture. is that a kid sitting on the edge of the bath?|i can see the back of the mirror. there’s writing all over it
 tiltglass 1N|Pencil marks on the silver|{sideways?A row of heights with little dates beside them. The smallest mark is level with the rim of the bath.~A row of heights dated a year apart. The carpenter has circled the lowest mark twice.} Each year the line gets closer to the floor. Yesterday’s is under the skirting board.|Look up the carpenter>product
-product 0A stamp|Repair order · Bathroom cabinet|The carpenter billed for two hours taking the cabinet off the wall. Half the bill was refunded. “The space behind the mirror is occupied. Customer unhappy that I pointed this out in front of her guests.” The carpenter left a photograph inside the envelope.|Open his photograph|Look at the measurements
+product 0A stamp|Repair order · Bathroom cabinet|The carpenter billed for two hours taking the cabinet off the wall. Half the bill was refunded. “The space behind the mirror is occupied. Customer unhappy that I pointed this out in front of her guests.” The carpenter left a photograph inside the envelope.|Open his photograph>crawl|Look at the measurements>measure
+measure 1N|Cabinet dimensions · Original plan|The carpenter’s drawing puts the back of the cabinet eleven feet outside the building. On a separate page, in different handwriting, there’s a careful diagram of two people leaning over a desk. Little pencil marks measure the space between them.|Put the drawing against the glass>measureboth|Fold it shut>sinkvote
+measureboth 0V|How much space is left?|The distance between you is shrinking. Both put a finger against the glass. Decide where to leave space. If you pick the same side you’ll feel the other person’s hand.|Left edge|Right edge
+measureafter 0M|{measureboth?for a second there i could feel your pulse~that’s a lot of fingers for two people}>sinkvote|did it get warmer on your side too?>sinkvote
 crawl 1P26 water|Behind the cabinet|A flight of cellar stairs runs down into water so still that it looks like another flight of stairs going up. Taped to the first step is a smaller photograph of this same stairway, taken from the bottom.|Follow the beam of light|Look at the reflection in the water
 peep 0M|he got in that water up to his waist for a photo? how much were they paying him?|i’ve counted twice now. there’s more stairs in the water
 tapback 1R pipe|Contact microphone · Copper pipe|{peep?The carpenter is still asking for his money on the tape.~Someone counts the extra steps aloud. On eleven the counting stops.} Two light taps. A long wait. Someone puts their mouth against the pipe, breathes in sharply, then laughs in the middle of trying to say your name. It’s the laugh from the diner. The sound cuts off as though a hand closed around the pipe.|Tap back twice|Pull the microphone out
@@ -116,7 +119,9 @@ lasttip 0M|ok, i get the latch, then you cut the feed. easy. why can’t i feel 
 @ledger|The woman on nights|3:29
 rejoin 0M|i can hear crying. did we just lock someone in there with it?|{serial?i keep hearing her ask “could you hold the door?” what if she really needed a hand?~what if that phone was ringing because somebody needed our help?}
 ticketbox 1P23 rain|Night office · Desk drawer|{rejoin?A tear blurs the ink in the corner of a map.~Someone at the counter has left the door propped open with a shoe.} There’s an envelope in the till where the notes should go. Someone has drawn a map on it in ballpoint. A dotted line runs from the east landing through the middle of the lake and ends at a tiny square labelled OUR KITCHEN.|Follow the line home|Take the letter out
-letterone 1N|Ruth to Mara · Page one|“Your blue cardigan is still over the kitchen chair. I washed it in July. I know you said never put it in the machine but it was starting to smell of lake and I couldn’t eat my breakfast. I put it back over the chair while it was damp so the shoulders wouldn’t shrink.”|Turn the page|Check the postmark
+letterone 1N|Ruth to Mara · Page one|“Your blue cardigan is still over the kitchen chair. I washed it in July. I know you said never put it in the machine but it was starting to smell of lake and I couldn’t eat my breakfast. I put it back over the chair while it was damp so the shoulders wouldn’t shrink.”|Turn the page>lettertwo|Check the postmark>stampdate
+stampdate 0R stamp|Return to sender · Voice label|A woman at the post office reads the date aloud. It’s tomorrow. In the background you can hear the lights going out, one switch at a time. Just before the last click she says the letter was sent back because the house no longer has an outside.|Trace the return address>frontstep|Read the second page instead>lettertwo
+frontstep 1M|we’re on the wrong side of that door. find out when she was meant to come home>wax|she sent it from the diner. check who was working>wax
 lettertwo 0N|Page two · Written a week later|“It’s been six months since I last saw you in town. Three nights since I last saw you in my kitchen. I’ve been putting a saucer under your chair to catch the water. I am trying so hard to remember that I can’t have you back.”|Put both pages together|Check the enclosed photo
 sad 0M|i still put your mug back on the wrong shelf after you leave. i get it|god that’s cruel. it knows exactly who she’d open the door for
 grief 1M|i’d open it. even if i only got a second with them>breakfast|how do you sit there every morning hoping she’ll turn up and scared she will?>wax
@@ -254,6 +259,7 @@ function through(g,next){
 }
 function interpolate(str,g){
  const values=g.responses||{}
+ if(g.flags.saw==='shared'&&g.beat==='againcam')str=str.replace('no. why? ','i saw it. ')
  return str.replaceAll('{a}',names[0]).replaceAll('{b}',names[1]).replace(/\{([^}]+)\}/g,(_,key)=>{
   if(key==='unsent')return g.flags.opening==='photos'?'did you leave your laptop at the lake?':'you awake? the cabin photos finally synced'
   if(key==='a'||key==='b')return names[key==='a'?0:1]
@@ -286,6 +292,16 @@ function recordChoice(step,index,next){
  if(step.id==='tiny')s.flags.syllable=step.answers[index]
 }
 function pageFor(g){
+ if(g.long&&['final','parting'].includes(g.beat)){
+  const again=g.beat==='parting'
+  const preference={leave:'leave together',keep:'keep the conversation',apart:'go first'}[g.flags.vote]||'leave'
+  const labels=again?['Hold on to each other','Let go']:['Sign out together','Keep the desktop online','Sign out '+names[1]+' first']
+  return {who:0,type:'V',app:'Archive',pic:null,id:g.beat,
+   title:again?'Your hands on the glass':'End shared session',
+   body:again?'Two different answers. The desktop starts closing from the edges. You can still feel the other person’s fingers through the glass. Hold on together to leave together. If you both let go, only one light goes out. If just one of you holds on, the desktop stays open.':
+    names[1]+' wanted to '+preference+'. Both of you must choose. Neither answer is visible until the other one is in.',
+   choices:labels.map(t=>[t,'finish'])}
+ }
  return g.long&&moments[g.beat]?extendedStep(g):scriptFor(g)[g.beat]
 }
 function chapterFor(g){
@@ -320,7 +336,7 @@ function clearVote(){
  votePair=[null,null];choiceLocked=false;soloFirst=null
 }
 function joint(){
- return playing&&s.long&&!s.ending&&moments[s.beat]?.type==='V'&&s.app==='Archive'
+ return playing&&s.long&&!s.ending&&(moments[s.beat]?.type==='V'||s.beat==='final'||s.beat==='parting')&&s.app==='Archive'
 }
 function votingPage(step){
  const title=live?names[me]:names[soloFirst===null?0:1]
@@ -333,6 +349,29 @@ function collectPick(who,index){
  if(votePair.includes(null))return
  const step=storyPage(),next=step.to
  const replies=votePair.map((v,i)=>names[i]+' · '+step.choices[v][0])
+ if(step.id==='final'||step.id==='parting'){
+  const [one,two]=votePair
+  s.responses[step.id]=[one,two]
+  s.log.push([2,replies.join('   /   '),true])
+  s.files.push([step.title,'Both replies',null,replies.join('\n'),'Archive'])
+  s.route.push(s.beat)
+  clearVote()
+  s.owner=0
+  if(step.id==='final'&&one!==two){
+   s.beat='parting'
+   openApp('Archive')
+   storySave()
+   effect('knock')
+   return
+  }
+  s.flags.exit=step.id==='parting'?(one!==two?'keep':one?'one':'both'):['both','keep','one'][one]
+  s.ending=newEnd(s)
+  s.chapter=5
+  openApp('Ending')
+  storySave()
+  if((s.ending==='third'||s.ending==='loop')&&typeof ambush==='function')ambush()
+  return
+ }
  recordChoice(step,votePair.slice(),next)
  s.log.push([2,replies.join('   /   '),true])
  s.files.push([step.title,'Both replies',null,replies.join('\n'),'Archive'])

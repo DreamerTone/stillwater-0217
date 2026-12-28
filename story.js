@@ -125,7 +125,7 @@ function storySave(){
 }
 function storyAdvance(index){
  const step=storyPage(),choice=step?.choices[index]
- if(!choice||s.app!==step.app||hall||hunt)return
+ if(!choice||step.type==='V'||s.app!==step.app||hall||hunt)return
  if(typeof canLeaveMugs==="function"&&!canLeaveMugs())return
  if(typeof canLeaveCards==="function"&&!canLeaveCards())return
  if(typeof canLeaveFocus==="function"&&!canLeaveFocus())return
@@ -218,6 +218,12 @@ function attachment(pic,index=""){
 }
 function conversation(){
  const log=s.history?s.log:s.log.slice(-4)
+ // A local copy alone contains the unsent line. The real transcript and
+ // the other player's choices never change.
+ if(!comfort.calm&&s.long&&!s.history&&s.responses.cleanpane===1&&
+   ['stolen','challenge'].includes(s.beat)&&(!live||me===(s.responses.sink||0))){
+  log.push([me,'if you can still read this, don’t tell '+names[1-me]+'. i’m on their side of the glass now.'])
+ }
  return `<div class="conversation">${s.log.length>3?button(s.history?'Latest messages':'Earlier messages','history','history'):''}${log.length?log.map(([n,line,link])=>`<div class="bubble ${n===(live?me:0)?'mine':''} ${link?'attachment':''}"><small>${names[n]||'Mara · Guest'}</small><br>${line}</div>`).join(''):'<p>Last seen at the lake · 6 hours ago</p>'}</div>`
 }
 function storyView(){

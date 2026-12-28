@@ -119,7 +119,10 @@ function focusApply(who,kind,detail){
  }else if(f.marked&&(!live||who===s.owner)){
   if(kind==='detail'&&f.detail!==answer&&Number.isInteger(detail)&&details[detail]){
    if(detail===answer){f.detail=detail;f.miss=''}
-   else f.miss=details[detail]+' is blurred. Try again.'
+   else{
+    f.marked=false
+    f.miss=details[detail]+' is blurred. Mark the frame again.'
+   }
   }else if(kind==='freeze'&&f.detail===answer)f.done=true
   else return
  }else return

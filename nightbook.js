@@ -172,3 +172,26 @@ function besideYou(){
  if(!old)main.before(layer)
 }
 resumeLabel()
+
+// Restore reading order on a keyboard without moving a touch player's focus.
+let keysInUse=false,lastSpokenBeat=''
+document.addEventListener('keydown',e=>{
+ if(['Tab','Enter',' '].includes(e.key))keysInUse=true
+},true)
+document.addEventListener('pointerdown',()=>keysInUse=false,true)
+function focusStoryStep(){
+ if(!s.story||(!live&&status!=='Local')||hunt||s.line||hall||draft)return
+ const key=[s.beat,s.app,s.owner,!!s.ending,!!s.history].join('/')
+ const pane=$('.swPane')
+ if(!pane)return
+ const label=s.ending?'Story complete':joint()||!canLeaveMugs()||!canLeaveCards()?'Both players choose':names[live?s.owner:storyPage().who]+' controls'
+ pane.setAttribute('aria-label',s.app+' · '+label)
+ const changed=key!==lastSpokenBeat
+ lastSpokenBeat=key
+ if(!keysInUse||document.querySelector('dialog[open]'))return
+ if(!changed&&document.activeElement!==document.body)return
+ const heading=pane.querySelector('h2,.contact')||pane
+ heading.tabIndex=-1
+ if(heading!==pane)heading.setAttribute('aria-label',heading.textContent+' · '+label)
+ heading.focus({preventScroll:true})
+}

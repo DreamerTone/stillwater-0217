@@ -254,7 +254,7 @@ function network(){
  if(me&&m.shadow){otherPointer(m.shadow);return}
  if(me&&m.cue){foley(m.cue);return}
  if(me&&m.fracture){fracture(m.fracture);return}
- if(me&&m.state){clearTimeout(firstStateTimer);if(!playing||m.state.beat!==s.beat)clearVote();names=m.names.map(clean)
+ if(me&&m.state){clearTimeout(firstStateTimer);if(!playing||m.state.beat!==s.beat||m.state.ending!==s.ending)clearVote();names=m.names.map(clean)
  // Keep saved or transmitted story lines as plain text inside the markup.
  s=JSON.parse(JSON.stringify(m.state).replaceAll('<','&lt;').replaceAll('>','&gt;'))
  for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
@@ -293,10 +293,11 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&enabled&&audio&&audio.state!=='running')audio.resume().catch(()=>{})
 })
 function toolbar(){
+ const guard=hall&&live?names[hall.latched?1-hall.watch:hall.watch]+(hall.latched?' cuts the feed':' acts first'):''
  const both=joint()||(live&&window.cupsActive?.()&&!canLeaveMugs())||(live&&window.atTimecards?.()&&!canLeaveCards())
  const player=names[!live&&s.story&&!s.ending?storyPage().who:s.owner]
- tools.innerHTML=`<span>${live?'● ':''}${status} · ${both?(s.beat==='fixshift'?'Both open':'Both choose'):player+' controls'}</span>`+
- (live?(!both&&s.beat!=='borrowed'&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
+ tools.innerHTML=`<span>${live?'● ':''}${status} · ${guard||(both?(s.beat==='fixshift'?'Both open':'Both choose'):player+' controls')}</span>`+
+ (live?(!both&&!hall&&s.beat!=='borrowed'&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
  inkTools()
 }
@@ -393,6 +394,7 @@ function render(){
  window.mountLayout?.()
  window.mountGallery?.()
  window.mountGuide?.()
+ window.focusStoryStep?.()
  if($('#entry'))$('#entry').oninput=e=>{edit(e.target.value);send({edit:s.entry})}
 }
 function position(x,y){

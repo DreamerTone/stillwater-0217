@@ -18,6 +18,7 @@ function cameraClock(){
 }
 function paintCamera(){
  const wasOpen=!camera.hidden
+ if(playing&&(wasOpen||hall))toolbar()
  camera.hidden=!hall
  document.body.classList.toggle('breach',!!hall&&hall.frame===2)
  if(!hall){

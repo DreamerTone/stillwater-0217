@@ -29,7 +29,7 @@ function prepareArt(state) {
 // opening frames and a sliding window immediately ahead of play need pixels.
 function loadTake(prefix,total) {
  return Array.from({length:total}, (_,i) => ({
-  src: prefix + String(i+1).padStart(4,'0') + '.jpg?v=10'
+  src: prefix + String(i+1).padStart(4,'0') + '.jpg?v=11'
  }))
 }
 

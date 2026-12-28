@@ -121,3 +121,12 @@ body:has(.swWindow) nav.swDock{
  .swWindow .lights{left:12px;gap:14px}
  .swWindow .swPager button{width:39px}
 }
+
+@media(min-width:680px) and (any-pointer:coarse){
+ .swWindow .lights{left:17px;gap:31px}
+ .swWindow .lights button:before{inset:-15px}
+ main .swWindow:not(.galleryOpen) .bar .galleryToggle{left:140px}
+}
+@media(min-width:950px) and (max-width:1100px) and (orientation:landscape){
+ main:has(.swWindow:not(.swPhoto,.big) .conversation),main:has(.swWindow:not(.big) .sheet){left:21%}
+}

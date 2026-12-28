@@ -153,11 +153,27 @@ function foley(id){
   if(id==='horn')for(const t of [2.4,3.37])wire(t,1.46,126,122,.049,-.66,.2)
   break
  case 'knock':thud(0,-.4,.81);thud(.33,-.28,.84);thud(1.4,.41,.92);break
- case 'pipe':case 'tick':case 'belt':case 'stamp':case 'fuse':{
-  const f={pipe:730,tick:1290,belt:1790,stamp:322,fuse:930}[id]
+ case 'stamp':{
+  air(0,.23,3850,990,.056,-.34,.023)
+  air(.086,.18,2310,1860,.034,.14,.043)
+  thud(.255,.11,.96)
+  hum(.264,.09,310,119,.056,-.06,.003)
+  air(.324,.09,1360,440,.051,.16,.003)
+  break
+ }
+ case 'tick':{
+  for(const t of [0,.47,.94,1.41]){
+   const side=t===0||t===.94?-.45:.34
+   hum(t,.06,1740+side*510,1130,.027,side,.002)
+   air(t,.081,3880,1880,.045,side,.003)
+  }
+  break
+ }
+ case 'pipe':case 'belt':case 'fuse':{
+  const f={pipe:730,belt:1790,fuse:930}[id]
   for(const [i,t] of [0,.27,1.67].entries()){
    const p=[-.6,-.25,.75][i],v=[.67,.48,.95][i]
-   thud(t,p,v*(id==='stamp'?1:.61))
+   thud(t,p,v*.61)
    ring(t,p,f,.032*v,id==='pipe'?1.36:.17)
   }
   if(id==='pipe')breath(.78,-.38,.67,.65)
@@ -477,7 +493,8 @@ function nightEvent(from,next,step){
  if((from==='listed'&&s.flags.draft_listed==='sent')||(from==='cutline'&&s.flags.draft_listed!=='sent')){breakIn('window');return true}
  if(from==='savedseat'){breakIn('backseat');return true}
  const reflection=s.responses.cleanpane===0
- if((reflection&&(from==='bulb'||from==='switchback'))||(!reflection&&from==='glint')){breakIn('mirror');return true}
+ if(reflection&&(from==='bulb'||from==='switchback')){breakIn('mirror');return true}
+ if(!reflection&&from==='glint'){silenceFoley();return true}
  if(from==='pronounce'&&!s.flags.ceiling){breakIn('overhead');return true}
  if((from==='rope'&&s.responses.rope===0)||(from==='bow'&&s.responses.rope!==0)){breakIn('drown');return true}
  if(from==='underbed'){if(s.responses.underbed!==0)breakIn('under');else silenceFoley();return true}

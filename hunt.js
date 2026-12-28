@@ -23,13 +23,13 @@ function showHunt(){
  trace.style.setProperty('--heat',heat+'%')
  panel.hidden=!hunt
  main.inert=dock.inert=tools.inert=!!hunt
- if(!hunt){if(panel.childElementCount)panel.innerHTML='';return}
+ if(!hunt){holding=null;if(panel.childElementCount)panel.innerHTML='';return}
  if(document.activeElement?.matches('input'))document.activeElement.blur()
  mark=null;ghost.hidden=true
  const h=hunt
  let title,body,buttons=''
  if(h.dead){
- title='It found you.'
+ holding=null;title='It found you.'
  body='The desktop is still warm. Retry from the start of this chapter.'
  buttons=me?'Waiting for the host…':'<button data-defense="retry">Retry chapter</button>'
  }else if(h.mode===0){
@@ -44,7 +44,7 @@ function showHunt(){
  }else{
  title='Hold your breath'
  body='Press and hold together for two seconds. Don’t let go.'
- buttons=`<button id="hold" data-defense="hold">HOLD · SPACE</button><p id="hands"></p><progress id="breath" max="2000" value="0"></progress>`
+ buttons=`<button id="hold" data-defense="hold">PRESS &amp; HOLD</button><p id="hands"></p><progress id="breath" max="2000" value="0"></progress>`
  }
  panel.innerHTML=`<div class="panic"><small>STILLWATER / CONNECTION HIJACKED</small><h1>${title}</h1><p>${body}</p>${buttons}${h.dead?'':'<div class="life"><i></i></div><output></output>'}</div>`
 }
@@ -93,13 +93,20 @@ function defense(k){
  if(!hunt)return
  if(me)send({defense:k,id:hunt.id});else defend(0,k,hunt.id)
 }
-panel.onclick=e=>{let k=e.target.dataset.defense;if(k&&k!=='hold')defense(k)}
+panel.onclick=e=>{let k=e.target.closest("[data-defense]")?.dataset.defense;if(k&&k!=='hold')defense(k)}
+let holding=null
 panel.onpointerdown=e=>{
- if(e.target.id!=='hold')return
+ if(e.target.id!=='hold'||holding!==null||!e.isPrimary||e.button!==0)return
+ e.preventDefault();holding=e.pointerId
  e.target.setPointerCapture(e.pointerId);defense('hold')
 }
-panel.onpointerup=panel.onpointercancel=e=>{if(e.target.id==='hold')defense('release')}
-window.addEventListener('blur',()=>{if(hunt?.hands[me])defense('release')})
+function releaseHold(){
+ if(holding===null)return
+ holding=null
+ if(hunt?.mode===2)defense('release')
+}
+panel.onpointerup=panel.onpointercancel=panel.onlostpointercapture=e=>{if(e.pointerId===holding)releaseHold()}
+window.addEventListener('blur',()=>{if(holding!==null)releaseHold();else if(hunt?.hands[me])defense('release')})
 function flicker(type){
  ghost.hidden=false
  ghost.className='glitch'+type

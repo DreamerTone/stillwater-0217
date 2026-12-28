@@ -179,7 +179,7 @@ function content(){
  if(s.app==='Recorder')return `<h2>Wall phone</h2><small>Incoming · 02:09 · 00:04</small><div class="track">${s.melody.map((v,i)=>`<i style="bottom:45%;left:${10+i*18}%"></i>`).join('')}</div>${button('▶  Play tape','play','primary')}<p></p><small>${'Watch the height of each pulse. Low, middle or high.'}</small>`
  if(l===6&&s.lights&&s.app==='Archive')return `<small>REMOTE ACCESS · 03 USERS</small><h2>Cut the power</h2><p>Turn off all nine lights. Each switch flips itself and its direct neighbors. In pairs, take turns.</p><div class="grid">${Array.from({length:9},(_,i)=>button(s.lights&(1<<i)?'◆':'·','lamp'+i,s.lights&(1<<i)?'lit':'')).join('')}</div>${button('Reset switches','power')}`
  if(s.app==='Help'&&l===6&&!s.lights)return '<h2>Eject disk</h2><p>Read the last note, then decide whether to keep the photos in Archive.</p>'
- if(s.app==='Help')return `<h2>${titles[l]}</h2><p>Open apps from the dock. Read Messages and Notes, inspect Photos and Recorder, then unlock Archive. Pass gives the other player control. Drag on the window to draw while watching. App changes and mistakes attract it. During attacks, both players act. Follow the red screen.</p><p>Keyboard · 1–5 open apps, P passes control, arrows move, Space locks a frequency. During attacks, use the numbered keys or hold Space.</p><p>${hints[l].slice(0,s.hint).join('<br>')}</p>${s.hint<2?button('Reveal hint','hint'):''} ${button('Restart…','reset')}`
+ if(s.app==='Help')return `<h2>${titles[l]}</h2><p>Open apps from the dock. Read Messages and Notes, inspect Photos and Recorder, then unlock Archive. Pass gives the other player control. While watching, tap to mark a dot or drag to draw. Use the keypad and arrows on screen. Hold the Pencil tip down for breath attacks. App changes and mistakes attract it. During attacks, both players act. Follow the red screen.</p><p>Keyboard · 1–5 open apps, P passes control, arrows move, Space locks a frequency. During attacks, use the numbered keys or hold Space.</p><p>${hints[l].slice(0,s.hint).join('<br>')}</p>${s.hint<2?button('Reveal hint','hint'):''} ${button('Restart…','reset')}`
  if(s.app==='Restart')return '<p>Erase this checkpoint for both players?</p>'+button('Start over','confirm')+' '+button('Cancel','Help')
  if(s.app==='Ending')return scene(s.ending==='keep'?6:7)+`<h2>${s.ending==='keep'?'Three guests':'Morning'}</h2><p>${s.ending==='keep'?a+' and '+b+' saved six photographs. At dawn a seventh appears. It shows the backs of your heads, lit by the same blue screen.':a+' and '+b+' reach the dock at sunrise. Across the water there’s a clearing where the cabin stood. In the silence, one of you laughs. The echo gets it right this time.'}</p><small>Ending ${s.ending==='keep'?1:2} of 2</small><div class="actions">${button('Revisit choice','again')+button('New game','confirm')}</div>`
  const labels=l===2?['Low','Middle','High']:null
@@ -187,7 +187,7 @@ function content(){
  if(l===3)form=button('Inspect motion photo','photo4','primary')
  else if(l===6)form='<div class="actions">'+button('Keep the photographs','keep')+button('Leave them behind','leave')+'</div>'
  else if(labels)form=`<p class="sequence">${s.entry.split('').map(i=>labels[+i]).join(' · ')||'—'}</p><div class="choices">${labels.map((v,i)=>button(v,'key'+i)).join('')}${button('Undo','undo')}</div>`
- else form=`<input id="entry" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="HHMM" value="${s.entry}">`
+ else form=`<input id="entry" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="HHMM" value="${s.entry}"><div class="pinpad">${Array.from('1234567890',n=>button(n,'digit'+n)).join('')}${button('⌫','erase')}</div>`
  return `<small>RESTORE &nbsp; 0${l+1} / 07</small><h2>${titles[l]}</h2><p>${['Enter the time of the first photo.','','Repeat the tape melody.','Tag the intruder in Photos.','','','One copy remains on this device.'][l]}</p>${form}<div id="feedback">${s.error}</div>${l!==3&&l!==6?button('Unlock','unlock','primary'):''}`
 }
 
@@ -223,7 +223,8 @@ function edit(v){s.entry=String(v).replace(/[^a-z0-9]/gi,'').slice(0,8);if($('#e
 function paint(){let el=$('canvas');if(!el)return;el.getContext('2d').clearRect(0,0,1000,1000);ink.forEach(line)}
 function line([x,y,u,v]){
  let el=$('canvas');if(!el)return
- let ctx=el.getContext('2d');ctx.strokeStyle='#66fff0';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+ let ctx=el.getContext('2d');if(x===u&&y===v){ctx.fillStyle='#66fff0';ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill();return}
+ ctx.strokeStyle='#66fff0';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
 }
 function draw(seg){if(ink.length>=1100){ink.splice(0,400);paint()}ink.push(seg);line(seg)}
 function openApp(k){s.app=k;s.x=s.y=s.scroll=0;s.error='';ink=[]}
@@ -290,6 +291,9 @@ document.onclick=async e=>{
  if(a==='retry'){peer?.destroy();network();toolbar();return}
  if(a==='invite'){try{await navigator.clipboard.writeText(invite);e.target.textContent='Copied!'}catch{prompt('Copy this link',invite)}return}
  if(a==='clear'){ink=[];paint();send({clear:true});return}
+ if(a&&(a==='erase'||/^digit[0-9]$/.test(a))&&s.owner===me&&!hunt&&$('#entry')){
+ edit(a==='erase'?s.entry.slice(0,-1):(s.entry+a.at(-1)).slice(0,4));send({edit:s.entry});return
+ }
  if(a)request(a,a==='tune'?needle:undefined)
  if(e.target.closest('.photo')){
  let r=e.target.closest('.photo').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
@@ -300,21 +304,35 @@ $('#help').onclick=()=>request('Help')
 document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='entry')request('unlock');if(e.key==='Escape')request('close')}
 function point(e){let r=$('canvas').getBoundingClientRect();return [Math.round((e.clientX-r.left)*1000/r.width),Math.round((e.clientY-r.top)*1000/r.height)]}
 document.onpointerdown=e=>{
- if(hunt)return
+ if(hunt||e.button!==0||!e.isPrimary||mark&&e.pointerType!=='pen')return
  if(e.target.matches('canvas')&&s.owner!==me)mark={pt:point(e)}
  else if(e.target.matches('.bar')&&playing&&s.owner===me)mark={x:e.clientX/innerWidth-s.x,y:e.clientY/innerHeight-s.y}
  else return
+ mark.id=e.pointerId
+ e.preventDefault()
  e.target.setPointerCapture(e.pointerId)
 }
+function inkPoint(e){
+ const pt=point(e)
+ if(Math.hypot(pt[0]-mark.pt[0],pt[1]-mark.pt[1])<3)return
+ const stroke=[...mark.pt,...pt];draw(stroke);send({stroke});mark.pt=pt;mark.moved=true
+}
 document.onpointermove=e=>{
- if(!mark||!$('canvas'))return
- if(mark.pt){let pt=point(e),stroke=[...mark.pt,...pt];draw(stroke);send({stroke});mark.pt=pt}
+ if(mark?.id!==e.pointerId||!$('canvas'))return
+ if(mark.pt)inkPoint(e)
  else{position(e.clientX/innerWidth-mark.x,e.clientY/innerHeight-mark.y);send({pos:[s.x,s.y]})}
 }
-document.onpointercancel=document.onpointerup=()=>mark=null
+document.onpointerup=e=>{
+ if(mark?.id!==e.pointerId)return
+ if(mark.pt&&$('canvas')){
+ inkPoint(e)
+ if(!mark.moved){const stroke=[...mark.pt,...mark.pt];draw(stroke);send({stroke})}
+ }
+ mark=null
+}
+document.onpointercancel=document.onlostpointercapture=e=>{if(mark?.id===e.pointerId)mark=null}
+window.addEventListener('blur',()=>mark=null)
 
-
- 
 setInterval(()=>{
  if(!enabled||!playing||s.ending)return
  const pitch=[98,110,82,55,49,46,41][s.level]

@@ -73,3 +73,12 @@ input{font-size:16px}
 #ghost.glitch6{top:40%;left:50%;transform:translateX(-50%);border:3px double #b8c5ff;padding:18px}
 .glitch6 progress{display:block;margin-top:12px;accent-color:#e14f59}
 @media(prefers-reduced-motion:reduce){#ghost.glitch5{animation:none}}
+.pinpad{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:9px 0}
+.pinpad button{min-height:44px;padding:5px;font-size:18px}
+.pinpad button:last-child{grid-column:span 2}
+.photo,.panic,canvas,.bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.photo{touch-action:manipulation}
+.panic button{min-width:44px;min-height:48px}
+#hold{touch-action:none}
+#hold:active{box-shadow:inset 0 0 0 2px #72ffe0}
+@media(any-pointer:coarse){.lights button:before{inset:-14px -7px}#tools button{min-height:40px}}

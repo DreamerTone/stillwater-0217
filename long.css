@@ -1,0 +1,64 @@
+
+.plate{background-size:300% 300%;background-repeat:no-repeat;image-rendering:pixelated}
+.scrubber{position:relative;isolation:isolate;--wipe:0%}
+.scrubber .plate+.plate{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--wipe)) 0 0)}
+.scrubber i{position:absolute;left:var(--wipe);top:0;bottom:0;border-left:2px solid #8cfde4;box-shadow:0 0 12px #43dffb}
+.scrubber.torn{filter:contrast(1.33) brightness(.81)}
+.scrubLine{display:flex;align-items:center;gap:8px;padding:3px 0}
+.scrubLine input{flex:1;accent-color:#70eee0;box-shadow:none;background:none;padding:0;min-height:42px;touch-action:none}
+.duo.watching section{pointer-events:auto}
+.duo.watching canvas{pointer-events:none}
+.duet{display:grid;gap:9px}
+.duet small{color:#9af9ed}
+.duet button{border:1px solid #9cdeed99;min-height:46px;background:#103e62}
+.duet button:hover{background:#10658e}
+.returnSlip{display:grid;gap:4px;padding:10px 14px;margin-bottom:10px;font-size:14px;background:#061d32bb;border-left:3px solid #70eee0}
+.returnSlip b{color:#91fdea}
+.long .storyText{line-height:1.55}
+.long .chapter{color:#acf4e6;letter-spacing:1.2px}
+.long .attachment{overflow-wrap:anywhere}
+.long #camera{z-index:7}
+#rupture{position:fixed;z-index:13;left:var(--x,0);top:var(--y,0);width:var(--w,100vw);height:var(--h,100dvh);display:grid;place-items:center;background:#020304;overflow:hidden}
+#rupture.full{inset:0;width:100vw;height:100dvh}
+#rupture img{width:100%;height:100%;object-fit:cover}
+#rupture .plate{width:100%;height:100%;position:absolute}
+#rupture.full .plate{width:max(100vw,177.78dvh);height:max(100dvh,56.25vw)}
+#rupture.darkrun img{filter:brightness(.68) contrast(1.65) saturate(.57)}
+#rupture.darkrun:after,#rupture.full:after{position:absolute;content:"";inset:0;background:radial-gradient(ellipse,transparent 30%,#0009 93%),repeating-linear-gradient(0deg,transparent 0 3px,#02030544 3px 5px)}
+#rupture .otherdesk{text-align:center;font-size:20px}
+#rupture.seatZoom .plate{transform:scale(2.4);transform-origin:50% 40%}
+#rupture.impact .plate{animation:slam .19s both ease-out}
+@keyframes slam{from{transform:scale(.88) rotate(-4deg)}to{transform:scale(1.11) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){#rupture.impact .plate{animation:none}}
+@media(min-width:701px){.long article:not(.big){width:min(94vw,560px)}}
+@media(max-height:860px){.long section{padding:12px 20px 18px}.long .storyText{line-height:1.38}.long .chapter{margin-bottom:7px}.long .preview{font-size:13px;padding:5px 9px;margin-bottom:7px}.long .storyActions{gap:5px;margin-top:9px}.long .plate,.long section .scene{width:min(100%,45vh);margin:auto}.long .scrubber{width:min(100%,45vh);margin:auto}.long .scrubber .plate{width:100%}}
+
+.long article.glass{background-color:#09172ac9}
+.long.watching main{filter:none}
+.long.watching .storyActions button{visibility:visible;background:#131f35;color:#d2ddec;border-color:#5b7096}
+.long.watching .storyActions{pointer-events:none}
+.long .bar{background-color:#07112445}
+.long #clock{font-size:clamp(60px,7.25vw,115px)}
+.long .sheet{font-family:Georgia,serif;font-size:17px;line-height:1.45}
+.long .duet button:focus-visible{outline:2px solid white}
+.long .storyActions button{transition:background-color .15s}
+.long .conversation .bubble{max-width:92%;overflow-wrap:anywhere}
+.long .conversation .bubble:last-child{animation:newBubble .26s ease-out}
+@keyframes newBubble{from{opacity:.35;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.long .conversation .bubble:last-child{animation:none}}
+.paneShot{background-image:url(window.png)}
+#rupture .paneShot{position:absolute;width:100%;height:100%}
+#rupture.full .paneShot{width:max(100vw,177.78dvh);height:max(100dvh,56.25vw)}
+#outbox{position:fixed;bottom:18%;left:2vw;width:min(26vw,330px);background:#100d1bf5;border:1px solid #cb827a;color:#ffe8de;box-shadow:0 10px 40px #0009;padding:16px;z-index:7;border-radius:12px;overflow:hidden}
+#outbox p{margin:8px 0;font-size:15px}
+#outbox button{background:#a53148;min-height:46px;width:100%}
+#outbox small{letter-spacing:1px;color:#fdbac1}
+.sendbar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#ff8666;transform-origin:left;animation:pending 8.6s linear both}
+@keyframes pending{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:1140px){
+ #outbox{width:min(500px,96vw);bottom:auto;top:42px;padding:10px 14px;left:2vw}
+ #outbox p{font-size:13px;margin:3px 0}
+ #outbox button{width:auto;min-height:42px;padding:8px 15px}
+ body:has(#outbox:not([hidden])) main{top:173px}
+}
+@media(min-width:1141px) and (max-width:1280px){#outbox{width:23vw}}

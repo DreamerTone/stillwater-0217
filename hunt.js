@@ -30,7 +30,7 @@ function showHunt(){
  let title,body,buttons=''
  if(h.dead){
  holding=null;title='It found you.'
- body='The desktop is still warm. Retry from the start of this chapter.'
+ body='The desktop is still warm. Try again from the last checkpoint.'
  buttons=me?'Waiting for the host…':'<button data-defense="retry">Retry chapter</button>'
  }else if(h.mode===0){
  const who=live?(h.first+h.step)%2:0
@@ -58,7 +58,7 @@ function startHunt(mode=pick([0,1,2].filter(i=>i!==lastMode)),caughtInHall=false
  deadline=performance.now()+duration;if(!caughtInHall){effect('knock');publishHunt()}
 }
 function escapeHunt(){
- if(s.story){hunt=null;publishHunt();return storyMove('breathe')}
+ if(s.story){hunt=null;publishHunt();return storyMove(({powertrial:'powerout',sealtrial:'postbolt'})[s.beat]||'breathe')}
  s.escapes++;heat=0;quiet=performance.now()+13500;if(roll(3)===0)breachAt=performance.now()+2200
  hunt=null;publishHunt();effect('ping');sync()
 }
@@ -72,7 +72,7 @@ function defend(who,key,id){
  if(who===0&&key==='retry'){
  if(s.story){
  hunt=null;publishHunt()
- return storyMove(s.beat==='guard'?'hallway':'chase')
+ return storyMove(({powertrial:'circuit',sealtrial:'buttonwall',guard:'hallway'})[s.beat]||'chase')
  }
  const {level,escapes,visits}=s
  s={...fresh(),level,escapes,visits,photo:level>=4?4:0}

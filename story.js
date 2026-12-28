@@ -1,10 +1,12 @@
 
 // Each conversation beat belongs to one player. Rebuild the choices from their shared history.
-function beginStory(){
- return {...fresh(),story:true,beat:'wake',log:[],flags:{},files:[],chapter:0,route:[],ended:''}
+function beginStory(long=false){
+ return {...fresh(),long,responses:{},completed:[],story:true,beat:'wake',log:[],flags:{},files:[],chapter:0,route:[],ended:''}
 }
 const acts=['The weekend','A message from tomorrow','The third guest','The call downstairs','Something to take home','Daybreak']
 const endings={
+ passage:['The third fare',37,'At the diner, a woman opens the door with her elbow. She carries the life ring in both hands. The waitress drops a plate. Neither sister says a word for a long time. Then the one in the wet coat starts laughing and the other one joins in. Under the table, two cold hands quietly let go of your ankles.'],
+ double:['Copy on both devices',34,'The first thing you do at sunrise is call each other. A second pair of voices answers. They are having the conversation you almost had at the diner. You leave them talking. On the third morning, one of them asks which pair of you owns the car.'],
  shore:['Two on the shore',7,'In daylight you take the boat back. The cabin is gone. In its place there are two dry rectangles in the grass, exactly the size of your screens. Your phones buzz at the same time. For once, it’s just each other.'],
  loop:['Read at 02:17',0,'The clock rolls over to 02:17. The first text arrives again. Both of you remember sending it. This time, beneath the typing dots, is a button marked Skip introduction.'],
  third:['Family sharing',6,'The backup completes. There are three accounts now. The third only comes online when one of you is asleep. It always knows how to finish the conversation.'],
@@ -114,27 +116,30 @@ function endingFor(f){
  if(f.vote==='keep'&&f.erase!=='all')return 'loop'
  return 'shore'
 }
-function storyPage(){return scriptFor(s)[s.beat]}
+function storyPage(){return pageFor(s)}
 function storySave(){
- try{localStorage.setItem('stillwater-story',JSON.stringify(s))}catch{}
+ try{localStorage.setItem(s.long?'stillwater-long':'stillwater-story',JSON.stringify(s))}catch{}
  send({state:s,names,ink});render()
 }
 function storyAdvance(index){
  const step=storyPage(),choice=step?.choices[index]
  if(!choice||s.app!==step.app||hall||hunt)return
- const [line,next,tag]=choice
+ const [line,destination,tag]=choice
+ const next=through(s,destination)
+ recordChoice(step,index,next)
+ const from=s.beat
  const speaker=step.who
  if(step.app==='Messages'){
  s.log.push([speaker,line])
  }else{
- if(step.pic==='sound')effect('knock')
+ if(step.pic==='sound'&&!s.long)effect('knock')
  s.files.push([step.title,line,step.pic,step.body,step.app])
  s.log.push([speaker,'↗ '+line+' · '+step.title,true])
  }
  if(tag){const [k,v]=tag.split('=');s.flags[k]=v}
  s.history=false;s.route.push(s.beat)
  if(next==='finish'){
- s.ending=endingFor(s.flags);s.chapter=5;openApp('Ending');storySave()
+ s.ending=s.long?newEnd(s):endingFor(s.flags);s.chapter=5;openApp('Ending');storySave()
  if(s.ending==='third'||s.ending==='loop')ambush()
  return
  }
@@ -162,6 +167,9 @@ function storyAdvance(index){
  storySave()
  if(next==='guard')startCamera()
  else if(next==='hide')startHunt(2)
+ else if(next==='powertrial')startHunt(1)
+ else if(next==='sealtrial')startHunt(0)
+ else if(s.long&&nightEvent(from,next,step))return
  else if(next==='panicCall'){send({strike:0});strike(0)}
  else if(next==='rewind'){send({strike:1});strike(1)}
  else if(next==='warning'&&s.flags.saw){send({strike:0});strike(0)}
@@ -173,8 +181,8 @@ function storyAdvance(index){
 }
 function storyHandle(a){
  if(a==='transcript'&&s.ending){openApp(s.app==='Ending'?'Messages':'Ending');storySave();return}
- if(hall)return
- if(a==='storyNew'){clearCamera();s=beginStory();ink=[];storySave();return}
+ if(hall||specialStoryAction(a))return
+ if(a==='storyNew'){clearCamera();clearVote();s=beginStory(s.long);ink=[];storySave();return}
  if(s.ending)return
  if(a==='storyRestart'){openApp('Reset story');storySave();return}
  if(/^reply[0-2]$/.test(a)){storyAdvance(+a.at(-1));return}
@@ -193,6 +201,8 @@ function storyHandle(a){
 }
 function attachment(pic){
  if(pic==='sound')return '<div class="wave">'+Array.from({length:46},(_,i)=>`<i style="height:${8+(i*17%38)}px"></i>`).join('')+'</div>'+button('▶ Play signal','replay')
+ if(pic>=40)return paneShot(pic-40)
+ if(pic>=20)return photoPlate(pic)
  if(pic>=8)return corridor(pic-8)
  return pic===null?'':scene(pic)
 }
@@ -204,18 +214,20 @@ function storyView(){
  if(s.ending){
  if(s.app==='Messages')return button('Back to ending','transcript')+s.log.map(([n,line])=>`<div class="bubble"><small>${names[n]||'Mara'}</small><br>${line}</div>`).join('')
  const [title,pic,body]=endings[s.ending]
- return scene(pic)+`<small>DAYBREAK · ENDING ${Object.keys(endings).indexOf(s.ending)+1} / 6</small><h2>${title}</h2><p>${body}</p>`+button('Read your texts','transcript')+' '+button('New story','storyNew')
+ return attachment(pic)+`<small>DAYBREAK · ENDING ${Object.keys(endings).slice(2).concat(['passage','double']).indexOf(s.ending)+1} / ${s.long?8:6}</small><h2>${title}</h2><p>${body}</p>`+button('Read your texts','transcript')+' '+button('New story','storyNew')
  }
  const step=storyPage(),active=s.app===step.app
  const back=button('Continue in '+step.app+' →','continueStory','primary')
- if(s.app==='Help')return '<h2>After Hours</h2><p>Choose texts as yourself. The other player gets the message and replies. The glowing app continues your story. You can draw while waiting. For Hall 03, the watcher locks the door, then the other player cuts the feed.</p>'+back+' '+button('Restart…','storyRestart')
+ if(s.app==='Help')return '<h2>After Hours</h2><p>Choose texts as yourself. The other player gets the message and replies. The glowing app continues your story. You can draw while waiting. When two answers are requested, each player taps their own choice. The waiting player can cancel messages that appear in their outbox. The host can resume after a break with a new invite. For Hall 03, the watcher locks the door, then the other player cuts the feed.</p>'+back+' '+button('Restart…','storyRestart')
  if(s.app==='Reset story')return '<p>Erase this story and start over?</p>'+button('Start over','storyNew')+' '+back
- let html=`<small class="chapter">0${s.chapter+1} / ${acts[s.chapter]}</small>`
+ let html=`<small class="chapter">${s.long?longProgress():'0'+(s.chapter+1)+' / '+acts[s.chapter]}</small>`
+ if(active&&step.type==='V')return html+votingPage(step)
+ if(active&&s.long)html+=pairCaption()
  if(s.app==='Messages')html+='<div class="contact"><b>'+names[live?1-me:1-step.who]+'</b> · '+(live?'Connected':'Shared desktop')+'</div>'+conversation()
  else if(active){
  const last=s.log.at(-1)
  if(last&&!last[2])html+=`<div class="preview"><strong>${names[last[0]]||'Mara'}</strong> &nbsp;${last[1]}</div>`
- html+=`<h2>${step.title}</h2>${attachment(step.pic)}<p class="${s.app==='Notes'?'sheet':'storyText'}">${step.body}</p>`
+ html+=`<h2>${step.title}</h2>${step.type==="L"?scanView(step):attachment(step.pic)}<p class="${s.app==='Notes'?'sheet':'storyText'}">${step.body}</p>`
  }else{
  const files=s.files.filter(t=>s.app==='Archive'||t[4]===s.app)
  html+=files.length?files.slice().reverse().map(([title,line,pic,body])=>`<h2>${title}</h2>${attachment(pic)}<p class="storyText">${body}</p><small>${line}</small>`).join(''):'<p>No shared files yet.</p>'
@@ -224,7 +236,7 @@ function storyView(){
  if(hall)return html+'<p>Use the Hall 03 window.</p>'
  const role=step.app==='Messages'?step.who:(live?s.owner:step.who)
  const yourTurn=!live||role===me
- if(!yourTurn&&step.app==='Messages')return html+'<div class="typing"><i></i><i></i><i></i> '+names[role]+' is typing…</div><div class="reserve" aria-hidden="true"></div>' 
+ if(!yourTurn&&step.app==='Messages')return html+'<div class="typing"><i></i><i></i><i></i> '+names[role]+' is typing…</div><div class="reserve" aria-hidden="true"></div>'
  return html+`<div class="actions storyActions"><small>${yourTurn?(step.app==='Messages'?'Send as ':'Choose as ')+names[role]:names[role]+(s.app==='Messages'?' is typing…':' is choosing…')}</small>${step.choices.map(([text],i)=>button(text,'reply'+i)).join('')}</div>`
 }
 

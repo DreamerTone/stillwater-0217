@@ -64,19 +64,27 @@ function lobby(message=''){
  tools.style.display='none';dock.hidden=true;dock.style.display='none'
  $('#clock').innerHTML='<div>Friday, October 13</div>2:17'
  main.innerHTML=`<article class="glass"><div class="bar">◈ &nbsp; Stillwater &nbsp; / &nbsp; Guest access</div><section>
- <h1>After Hours</h1><p>A text arrives at 2:17 AM. The two of you have until sunrise to decide who sent it.</p>
- ${me?'':`<select id="mode" aria-label="Game mode"><option value="story">Story · Choose your texts</option><option value="classic">Survival · Puzzle mode</option></select><div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
+ <h1>After Hours</h1><p>One night. Two desktops. Somebody else has a copy of your conversation.</p>
+ ${me?'':`<select id="mode" aria-label="Game mode"><option value="long">The Long Night · 45–60 min</option><option value="story">Original short story</option><option value="classic">Survival · Puzzle mode</option></select><div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
  <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host for two','host','primary')+button('Play locally','solo')}
- ${!me&&(saved()||saved("stillwater-story"))?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume if this mode has a save</label>':''}</div>
+ ${!me&&(saved()||saved("stillwater-story")||saved("stillwater-long"))?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume if this mode has a save</label>':''}</div>
  <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
 }
-function send(m){if(conn?.open)conn.send(m)}
+// Keep each WebRTC message small enough for tablet data channels.
+let chunks=[]
+function send(m){
+ if(!conn?.open)return
+ if(!m.state){conn.send(m);return}
+ const body=JSON.stringify(m)
+ if(body.length<8000){conn.send(m);return}
+ for(let i=0;i<body.length;i+=8000)conn.send({part:body.slice(i,i+8000),first:i===0,last:i+8000>=body.length})
+}
 function start(){
  if(!me){
  names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
- const story=$('#mode').value==='story'
- const checkpoint=$('#resume')?.checked?saved(story?'stillwater-story':saveKey):null
- s={...(story?beginStory():fresh()),...checkpoint,owner:0}
+ const mode=$('#mode').value,story=mode!=='classic',long=mode==='long'
+ const checkpoint=$('#resume')?.checked?saved(long?'stillwater-long':story?'stillwater-story':saveKey):null
+ s={...(story?beginStory(long):fresh()),...checkpoint,owner:0}
  }
  playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render()
 }
@@ -112,7 +120,24 @@ function network(){
  })
  c.on('data',m=>{
  if(c!==conn||!live||!m)return
- if(me&&m.state){names=m.names.map(clean);s=m.state;for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
+ if(me&&typeof m.part==='string'){
+ if(m.first)chunks=[]
+ if(chunks.length>128||m.part.length>8000)return
+ chunks.push(m.part)
+ if(!m.last)return
+ try{m=JSON.parse(chunks.join(''))}catch{return}
+ chunks=[]
+ }
+ if(me&&'intrusion' in m){displayDraft(m.intrusion);return}
+ if(!me&&draft&&m.blockDraft===draft.id&&draft.who===1){settleDraft(true);return}
+ if(!me&&Number.isInteger(m.pick)&&m.beat===s.beat){collectPick(1,m.pick);return}
+ if(m.beat===s.beat&&Number.isFinite(m.scrubTo)&&s.owner!==me){scrub(m.scrubTo);return}
+ if(me&&m.cue){foley(m.cue);return}
+ if(me&&m.fracture){fracture(m.fracture);return}
+ if(me&&m.state){if(m.state.beat!==s.beat)clearVote();names=m.names.map(clean)
+ // Keep saved or transmitted story lines as plain text inside the markup.
+ s=JSON.parse(JSON.stringify(m.state).replaceAll('<','&lt;').replaceAll('>','&gt;'))
+ for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
  if(me&&'cam' in m){hall=m.cam;paintCamera();return}
  if(me&&Number.isInteger(m.strike)){strike(m.strike);return}
  if(!me&&m.bolt)return latch(1,m.bolt,m.step)
@@ -132,15 +157,15 @@ function network(){
  })
  c.on('close',()=>{
  if(c!==conn)return
- live=false;clearCamera();hunt=null;heat=0;showHunt();status=me?'Offline':'Waiting';s.owner=0;render()
+ live=false;dropDraft();clearVote();clearCamera();hunt=null;heat=0;showHunt();status=me?'Offline':'Waiting';s.owner=0;render()
  })
  c.on('error',fail)
  }
 }
 function toolbar(){
  const player=names[s.owner]
- tools.innerHTML=`<span>${live?'● ':''}${status} · ${player} ${s.owner===me?'controls':'controls · draw'}</span>`+
- (live?(s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
+ tools.innerHTML=`<span>${live?'● ':''}${status} · ${joint()?'Both choose':player+(s.owner===me?' controls':' controls · draw')}</span>`+
+ (live?(!joint()&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
 }
 function sync(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch{};send({state:s,names,ink});render()}
@@ -206,7 +231,9 @@ function render(){
  showHunt()
  mark=null
  toolbar()
- let t=s.story?['2:17','2:39','3:03','3:44','4:56','6:11'][s.chapter]:['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
+ document.body.classList.toggle('duo',joint())
+ document.body.classList.toggle('long',!!s.long)
+ let t=s.long?timeFor(s):s.story?['2:17','2:39','3:03','3:44','4:56','6:11'][s.chapter]:['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
  $('#time').textContent=t+' AM';$('#clock').innerHTML='<div>Friday, October 13</div>'+t
  $('#lake').style.filter=s.ending?'none':`brightness(${1-s.level*.09}) hue-rotate(${s.level*5}deg)`
  document.body.classList.toggle('watching',s.owner!==me)
@@ -220,6 +247,7 @@ function render(){
  }
  if(s.story){
  const pane=$('section')
+ if(s.long)nightRender()
  if(!s.history&&!s.ending&&s.app==='Messages'&&storyPage().app==='Messages')pane.scrollTop=pane.scrollHeight
  if(!live&&status!=='Local'){
  pane.innerHTML='<div class="waitFor">Waiting for your friend. '+(me?'Reconnect to the host.':'Tap Invite when it appears above, then send the link to '+names[1]+'.')+'</div>'
@@ -256,6 +284,7 @@ function next(){
 function action(a,v){
  if(hunt||typeof a!=='string')return
  if(hall&&['keep','leave'].includes(a))return
+ if(draft){if(queuedReply===null&&/^reply[0-2]$/.test(a))queuedReply=+a.at(-1);return}
  if(!s.story)observeOpen(a)
  if(s.story){if(live||status==='Local')storyHandle(a);return}
  if(!s.ending&&taskAction(a,v))return
@@ -301,6 +330,10 @@ function action(a,v){
 function effectPitch(i){effect('note'+i)}
 function request(a,v){
  if(!playing||s.owner!==me||hunt)return
+ if(draft&&/^reply[0-2]$/.test(a)){
+ const pane=$('.storyActions')
+ if(pane)pane.innerHTML='<small>Waiting for the outbox…</small>'
+ }
  if(me)send({act:a,value:v,beat:s.beat});else action(a,v)
 }
 document.onclick=async e=>{
@@ -353,7 +386,7 @@ document.onpointercancel=document.onlostpointercapture=e=>{if(mark?.id===e.point
 window.addEventListener('blur',()=>mark=null)
 
 setInterval(()=>{
- if(!enabled||!playing||s.ending||hall||breachAt||$('#strike'))return
+ if(!enabled||!playing||s.long||s.ending||hall||breachAt||$('#strike'))return
  const pitch=[98,110,82,55,49,46,41][s.level]
  tone(pitch,5,0,.018);tone(pitch*1.505,4,.35,.012)
  if(s.level>=3){tone(pitch*2.03,3,.8,.013);noise(2,.007)}

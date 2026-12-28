@@ -1,23 +1,27 @@
-# Stillwater • After Hours
+# Stillwater · The Long Night
 
-A two-player interactive horror story set on a fictional desktop. [Play in your browser](https://dreamertone.github.io/stillwater-0217/).
+[Play in your browser](https://dreamertone.github.io/stillwater-0217/) — a two-player psychological horror story told through a shared desktop.
 
-Choose **Host for two**, then **Invite** to copy a temporary link. Share it privately with one friend. Keep the host tab open. Each player can turn on sound separately. Use a voice call for conversation.
+A text arrives at 2:17 AM. Someone else has a copy of your conversation.
 
-**Story** is the default. Pick a reply when it’s your turn. Your friend sees the text you send and chooses their own response. The selected messages affect what happens later. Photos, Notes, Recorder and Archive open as the story unfolds. Use the outlined app to get back to the story. The Archive contains earlier files. The ending screen lets you read your conversation. Each of the six endings depends on your choices.
+## Start together
 
-For the hallway camera, the watcher locks the door and the other player cuts the feed. For the breathing encounter, both players hold together. If you get caught, the host retries the scene.
+1. Choose **The Long Night** and enter two nicknames. Allow about 45–60 minutes for reading and talking through the choices. Fast readers can finish sooner.
+2. Select **Host for two**, then **Invite**. Send that link privately to one friend. The host should keep the tab open.
+3. Each person can toggle sound and fullscreen independently. The game includes abrupt sounds and frightening imagery. Start at a comfortable volume. Use a separate voice call if you want to talk.
 
-**Survival** is the original puzzle route with a separate save. The player with control can open apps and drag the window. The other can draw over it. Use **Pass** to swap roles, **Clear ink** to remove marks and **Help** for hints. Chapters automatically hand control to the other player. Progress saves in the host browser. If the host reloads, resume and copy a fresh invite.
+The game uses fictional messages, simulated device events and original illustrations. It doesn't need microphone or camera access. Recorder uses sound effects with written transcripts.
 
-Contains abrupt sounds and frightening imagery. Best on two desktop browsers. PeerJS uses a public signaling service to establish a direct WebRTC connection. Names travel in the invite fragment and the game session. Use nicknames and only join trusted links. Restrictive networks may block pairing. **Play locally** supports sharing one device.
+## How it works
 
-Open index.html for local play. No build step. The included PeerJS library is distributed under its accompanying license.
+Pick a text when it’s your turn. Only your chosen reply appears in the shared conversation. The outlined dock icon takes you back to the current scene. Drag the photo slider to compare images. While watching, tap to mark a spot or drag to draw. Some decisions ask both of you to choose separately. Your answers are revealed together. Keep an eye on the outbox while you’re waiting for the other person.
 
-## Survival controls
+If the hallway door opens, the watcher locks it and the other player cuts the feed. During attacks, both players can act without the spotlight. Take turns matching symbols, tap your own glowing monitors, or press and hold together. If you get caught, the host can retry.
 
-Opening apps, browsing photos and entering bad answers attract the visitor. Watch the hallway camera. When the door opens, the watcher locks it, then the other player cuts the feed. The roles stay fixed for this encounter. Solo players do both. When the screen turns red, both players can respond regardless of who controls the desktop. Take turns matching symbols, turn off your own monitors or hold together until the meter fills. Getting caught restarts the chapter. The new puzzles have a separate save slot from the first release.
+On iPad, use Safari in landscape with the tab in front. You can tap with a finger or Apple Pencil, or use the keyboard and trackpad. On a single device choose **Play locally** and pass the screen for private choices.
 
-On iPad, open the invite in Safari and keep the tab in front. Tap or use the trackpad to click. Press and drag to draw while watching. Landscape works best. Use keys 1–5 to open apps, P to pass, arrow keys for the tunnel, Spacebar to tune or hold during an attack, and the number keys shown on the emergency buttons. Sound is optional. If a connection drops, reopen the invite while the host stays online.
-With Apple Pencil, tap to select, tap the keypad to enter digits, and use the on-screen arrows to move. While watching, tap once to mark a spot or draw directly on the window. During breath attacks keep the tip against the hold button until the overlay clears.
+## Saves and connection
 
+The long story, original short story and Survival puzzle mode each have their own autosave in the host’s browser. The long story has eight endings. You can read your transcript after the ending. Leave Resume selected to continue a save, or uncheck it to start fresh. After a host reload, create a new invite. If just the guest disconnected, try the original invite first.
+
+PeerJS uses public signaling to connect browsers directly over WebRTC. Some networks block this. Nicknames are part of the invitation fragment. Only use trusted links. There’s no account, payment, installation or build step. The included PeerJS library has its own license.

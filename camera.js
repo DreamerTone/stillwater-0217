@@ -8,11 +8,32 @@ camera.hidden=true
 document.body.append(camera)
 let hall=null,stageUntil=0,armedAt=0,sequence=0,scareRun=0
 let lastVisit=0,firstOpen=0,breachAt=0,lastAmbush=-1
+let lockedVisits=null,traceTimer
+// The door locker alone sees the face peek out of the desktop. A closed
+// feed can also mean a timeout, so wait for the confirmed visit in render.
+function hallAfterimage(){
+ const allowed=playing&&!s.ending&&!hunt&&!comfort.calm&&(live||status==='Local')
+ if(!allowed){
+  lockedVisits=null
+  unschedule(traceTimer)
+  $('#hallTrace')?.remove()
+  return
+ }
+ if(hall||lockedVisits===null)return
+ const escaped=s.visits===lockedVisits+1
+ lockedVisits=null
+ if(!escaped)return
+ const trace=document.createElement('div')
+ trace.id='hallTrace'
+ trace.setAttribute('aria-hidden','true')
+ main.before(trace)
+ traceTimer=schedule(()=>trace.remove(),1050)
+}
 function corridor(n){return `<div class="scene corridor s${n}"></div>`}
 function cameraClock(){
  const timer=camera.querySelector('[role=timer]')
  if(!timer)return
- const left=Math.max(0,stageUntil-performance.now()+(hall.frame===1&&!hall.latched?4600:0))
+ const left=Math.max(0,stageUntil-gameNow()+(hall.frame===1&&!hall.latched?4600:0))
  timer.textContent=hall.untimed?'Untimed':Math.ceil(left/1000)+' s'
  camera.classList.toggle('urgent',left<4000)
 }
@@ -27,8 +48,11 @@ function paintCamera(){
   if(wasOpen)clearDefenseFocus()
   return
  }
- if(me)stageUntil=hall.untimed?Infinity:performance.now()+hall.left
+ if(me)stageUntil=hall.untimed?Infinity:gameNow()+hall.left
  const {frame,watch,latched}=hall
+ lockedVisits=latched&&(!live||watch===me)?(s.visits||0):null
+ $('#hallTrace')?.remove()
+ unschedule(traceTimer)
  const actor=latched?1-watch:watch
  const yours=!live||actor===me
  const instruction=latched?'Cut feed':'Lock door'
@@ -47,32 +71,32 @@ function paintCamera(){
  if(s.story)focusDefense(camera.querySelector('button:enabled')||camera)
 }
 function shareCamera(){
- if(hall)hall.left=hall.untimed?null:Math.max(0,stageUntil-performance.now())
+ if(hall)hall.left=hall.untimed?null:Math.max(0,stageUntil-gameNow())
  paintCamera();send({cam:hall})
 }
 function clearCamera(){
- hall=null;armedAt=0;firstOpen=0;breachAt=0;lastVisit=performance.now()
+ hall=null;armedAt=0;firstOpen=0;breachAt=0;lastVisit=gameNow()
  if(me)paintCamera();else shareCamera()
 }
 function startCamera(){
  if(me||hunt||hall||s.ending||!playing||(!live&&status!=='Local'))return
  hall={id:++sequence,watch:1-s.owner,frame:0,latched:false,untimed:!!(s.long&&s.untimed)}
- armedAt=0;stageUntil=performance.now()+2400+roll(3600)
+ armedAt=0;stageUntil=gameNow()+2400+roll(3600)
  shareCamera()
 }
 function latch(who,id,step){
  if(!hall||me||hall.id!==id||!hall.frame||step!==hall.latched)return
  if(live&&who!==(step?1-hall.watch:hall.watch))return
  if(!step){
- hall.latched=true;hall.frame=1;stageUntil=hall.untimed?Infinity:performance.now()+7200
+ hall.latched=true;hall.frame=1;stageUntil=hall.untimed?Infinity:gameNow()+7200
  if(s.long)playCue('bar');else effect('switch')
  shareCamera()
  }else{
  s.escapes++;s.visits=(s.visits||0)+1;heat=0
- clearCamera();quiet=performance.now()+10000
+ clearCamera();quiet=gameNow()+10000
  if(s.story){effect('switch');storyMove('after');return}
  effect('switch');sync()
- if(s.visits===1||roll(3)===0)breachAt=performance.now()+1700+roll(3800)
+ if(s.visits===1||roll(3)===0)breachAt=gameNow()+1700+roll(3800)
  }
 }
 camera.onclick=e=>{
@@ -83,7 +107,7 @@ camera.onclick=e=>{
 function observeOpen(a){
  if(me||s.ending||hunt||!playing||(!live&&status!=='Local'))return
  if(!Object.hasOwn(art,a)&&!/^photo[0-5]$/.test(a)&&a!=='close')return
- const now=performance.now()
+ const now=gameNow()
  if(hall){
  if(!hall.latched&&hall.frame===0)stageUntil=Math.min(stageUntil,now+350)
  return
@@ -97,7 +121,7 @@ function observeOpen(a){
 }
 function ambush(){
  const kind=pick([0,1,2].filter(k=>k!==lastAmbush))
- lastAmbush=kind;quiet=performance.now()+5700
+ lastAmbush=kind;quiet=gameNow()+5700
  send({strike:kind});strike(kind)
 }
 function strike(kind){
@@ -108,7 +132,7 @@ function strike(kind){
  document.body.append(layer)
  const rect=$('article')?.getBoundingClientRect()
  if(rect&&kind!==2)Object.assign(layer.style,{left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px'})
- const later=(ms,fn)=>setTimeout(()=>{if(run===scareRun)fn()},ms)
+ const later=(ms,fn)=>schedule(()=>{if(run===scareRun)fn()},ms)
  const cover=()=>layer.removeAttribute('style')
  const frame=n=>layer.innerHTML=corridor(n)
  const impact=()=>{noise(.57,.26);tone(99,.7,0,.18);tone(397,.5,0,.055)}
@@ -125,9 +149,10 @@ function strike(kind){
  }
 }
 setInterval(()=>{
+ if(onBreak())return
  if(hall?.frame)cameraClock()
  if(me||!playing||hunt||s.ending||(!live&&status!=='Local'))return
- const now=performance.now()
+ const now=gameNow()
  if(!hall){
  if(s.story)return
  if(armedAt&&now>armedAt&&now>quiet)startCamera()

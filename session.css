@@ -1,0 +1,42 @@
+#takeBreak{display:inline-flex;align-items:center;gap:4px;min-height:34px}
+#takeBreak[hidden],#intermission [hidden]{display:none!important}
+@media(max-width:1000px){#takeBreak span{display:none}}
+@media(max-width:700px){header:has(#takeBreak:not([hidden])){gap:3px}#takeBreak{min-width:32px;padding-inline:4px}}
+html.intermission body>:not(dialog),html.intermission body>:not(dialog) *{animation-play-state:paused!important}
+#intermission{position:fixed;inset:0;padding:0;margin:auto;width:min(448px,94vw);max-height:93dvh;overflow:auto;color:#f0f8ff;background:#0c1b32;border:1px solid #7394b8;border-radius:18px;box-shadow:0 25px 90px #030919d9;font:16px/1.4 system-ui,sans-serif}
+#intermission::backdrop{background:rgba(2,8,19,.85);backdrop-filter:blur(14px)}
+.restArt{background:linear-gradient(100deg,#06152afc 0%,#071b35ed 38%,#07183250),url(scenes.jpg?v=9) 0 12% / 200% auto;image-rendering:pixelated;padding:17px 24px 18px;border-bottom:1px solid #48617f}
+.restBar{display:flex;justify-content:space-between;font:600 13px/1.45 monospace;color:#beefff;letter-spacing:.5px;margin-bottom:25px}
+#restMode{color:#b4f6e9;font-size:14px;font-weight:600}
+#restTitle{font:600 clamp(25px,4vw,33px)/1.14 Georgia,serif;letter-spacing:-.6px;color:white;margin:6px 0 0}
+.restInside{padding:14px 24px 18px}
+#intermission button{min-height:44px;font-size:15px;line-height:1.2;font-weight:600;padding:9px 12px}
+#intermission button:focus-visible{outline:2px solid #b8fff9;outline-offset:2px}
+#restSeats>div{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid #32445d;overflow-wrap:anywhere}
+#restSeats span{font-size:14px;color:#ffd3a8;flex-shrink:0}
+#restSeats .isReady{color:#93efda}
+#restHint{font-size:15px;color:#c3d5ed;margin:12px 0}
+.restButtons{display:flex;flex-wrap:wrap;gap:6px}
+.restButtons>button{flex:1 1 auto;background:#203450;color:#e5f0ff}
+#intermission #readyNow{width:100%;margin:12px 0 8px;background:#8bf4d9;color:#042c31}
+#intermission #readyNow:hover{background:#c1ffef}
+#restStatus{font-size:13px;color:#c8e9ff;text-align:center;min-height:1.25em;margin-bottom:8px}
+#restExit{background:transparent;color:#c7d3e9}
+#exitConfirm{border-top:1px solid #44566d;padding-top:8px;font-size:14px}
+#exitNow{background:#8e3547}
+body:has(#danger:not([hidden]),#linecall:not([hidden]),#strike,#flash:not([hidden]),#rupture)>header{z-index:26;background:none;backdrop-filter:none;pointer-events:none}
+body:has(#danger:not([hidden]),#linecall:not([hidden]),#strike,#flash:not([hidden]),#rupture)>header>:not(#takeBreak){visibility:hidden}
+body:has(#danger:not([hidden]),#linecall:not([hidden]),#strike,#flash:not([hidden]),#rupture)>header>#takeBreak{visibility:visible;position:fixed;right:9px;top:3px;background:#0b1929b0;pointer-events:auto}
+@media(max-height:600px){.restBar{margin-bottom:7px}.restInside,.restArt{padding:10px 14px}#restTitle{font-size:23px}#restHint{margin:7px 0}}
+body button.primary{background:#0067cf}
+body button.primary:hover{background:#005dbd}
+
+/* The full-screen cut may hide the desktop but never a shared break. */
+html.intermission body>dialog[open]{visibility:visible!important}
+body:has(#flash.guest,#rupture.darkrun)>header{visibility:visible}
+
+#trace:not([hidden]){z-index:4;color:#ffe3d4;background:#0d1428f5}
+nav:has([data-act="Photos"].active) button:not(:hover,:focus-visible,.active,.guide) .icon{filter:saturate(.42) brightness(.72)}
+#flash.guest img{filter:brightness(1.065) contrast(.975)}
+#intermission #restTitle{font-family:inherit;font-size:clamp(22px,3vw,27px);letter-spacing:-.4px}
+#intermission .restBar{font-family:inherit}

@@ -15,12 +15,12 @@ body.watching main #cups button{pointer-events:auto}
 #otherSide{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(270deg,#010407ee 10%,transparent 72%)}
 #otherSide::after{
  content:"";position:absolute;right:0;top:0;width:min(88vw,135vh);aspect-ratio:16/9;
- background:url(under/u0011.jpg?v=10) 0 0/100% auto no-repeat;
+ background:url(under/u0011.jpg?v=11) 0 0/100% auto no-repeat;
  transform:translateX(32%);mask-image:radial-gradient(ellipse at 63% 24%,black 20%,transparent 65%);
  filter:brightness(1.5);opacity:.86
 }
 #otherSide.near::after{
- background-image:url(under/u0027.jpg?v=10);
+ background-image:url(under/u0027.jpg?v=11);
  transform:translate(50%,-6%);filter:brightness(1.12);
  mask-image:linear-gradient(to right,transparent,black 19%),radial-gradient(ellipse at 33% 55%,black 14%,transparent 61%);
  mask-composite:intersect
@@ -30,4 +30,16 @@ body.watching main #cups button{pointer-events:auto}
  @keyframes overShoulder{from{transform:translate(27%,-43%);opacity:0}}
 }
 
-.stillMotion #otherSide{display:none}
+#otherSide.opposite{transform:scaleX(-1)}
+#otherSide.waiting,.stillMotion #otherSide,.stillMotion #hallTrace{display:none}
+html.intermission #otherSide::after{animation-play-state:paused}
+/* The open door's jamb is flush with the edge of the monitor. */
+#hallTrace{
+ position:fixed;left:0;bottom:26vh;width:52px;height:77px;z-index:0;pointer-events:none;
+ background:url(hall.jpg?v=9) -1262px -216px no-repeat;image-rendering:pixelated;
+ mask-image:linear-gradient(transparent,#000 24%,#000 84%,transparent),linear-gradient(to right,transparent,#000 32%);
+ mask-composite:intersect;transform:scaleX(-1);filter:brightness(1.65);
+ animation:hallResidue 1.05s linear both
+}
+@keyframes hallResidue{0%,100%{opacity:0}18%,67%{opacity:.94}}
+@media(max-width:700px){#hallTrace{bottom:auto;top:39px}}

@@ -1,0 +1,42 @@
+#openEndings,#endingAlbum button{
+ min-height:44px;padding:8px 13px;color:#aff8e5;
+ background:#153c52;border:1px solid #508794;touch-action:manipulation
+}
+#openEndings{position:relative;z-index:2;pointer-events:auto}
+section>#openEndings{float:right;margin:0 0 5px 8px}
+article>#openEndings{flex:none;margin:4px 14px 12px}
+#openEndings:hover,#endingAlbum button:hover{background:#22546b}
+#endingAlbum{
+ width:min(560px,94vw);max-width:94vw;max-height:92vh;max-height:92dvh;
+ padding:0;color:#f2f8ff;background:#09182d;border:1px solid #789cbe;
+ font:inherit;line-height:1.5;border-radius:14px;overflow:auto;
+ overscroll-behavior:contain;box-shadow:0 18px 55px #010618ab
+}
+#endingAlbum::backdrop{background:#02091ac9}
+.albumHead{
+ position:sticky;top:0;background:#132747;border-bottom:1px solid #415f80;
+ padding:8px 16px;display:flex;align-items:center;justify-content:space-between
+}
+#albumTitle{margin:0;font-size:21px}
+.albumBody{padding:14px 18px 18px;overflow-wrap:anywhere}
+.albumCount{font-size:14px;color:#a0e9dc}
+.albumStory h3{margin:0 0 5px;font-size:18px}
+.albumNote{
+ padding:14px 16px;color:#352d24;background:#f8edd1;border-radius:4px;
+ font:17px/1.42 Georgia,serif
+}
+.albumNote b{display:block;font:600 14px/1.5 system-ui;margin-bottom:4px;color:#765030}
+.albumList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:16px}
+.albumList>*{padding:8px 13px;text-align:left;align-content:center;font-size:14px;min-height:44px}
+.albumList span{color:#a2b6d0;border:1px dashed #415976;border-radius:7px}
+#endingAlbum [aria-pressed=true]{background:#a4efe1;color:#08253a}
+#endingAlbum :focus-visible,#openEndings:focus-visible{outline:2px solid white;outline-offset:1px}
+@media(max-width:490px){
+ .albumList{grid-template-columns:1fr}
+ .albumBody{padding:12px}
+ section>#openEndings{padding:6px 10px}
+}
+
+.albumList details{border:1px dashed #58708a;border-radius:8px;padding:0 12px;color:#d3e7ff;line-height:1.42}
+.albumList details[open]{padding-bottom:11px}
+.albumList summary{padding:12px 0;min-height:44px;cursor:pointer;color:#bbd8f5}

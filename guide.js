@@ -14,8 +14,8 @@
    <p class="guideNow"></p>
    <button id="guideReturn" hidden></button>
    <details><summary>Joining a friend</summary>
-    <p>Enter both names and choose <b>Host for two</b>. Tap <b>Invite</b> to copy the link. Send it to your friend so they can open it and tap <b>Join</b>. Use a separate voice call to talk.</p>
-    <p>On one device, choose <b>Play locally</b>. Follow the name beside each choice. Pass the device or play both parts yourself.</p>
+    <p>Enter both names and choose <b>Host online</b>. Tap <b>Invite</b> to share or copy the link. Your friend opens it and taps <b>Join</b>. Check sound and tap <b>I’m ready</b> on both screens.</p>
+    <p>On one device, choose <b>Share one device</b>. Follow the name beside each choice. Pass the device or play both parts yourself.</p>
    </details>
    <details><summary>Texts and shared choices</summary>
     <p>Online, only you see your possible replies. Tap one to send it immediately. Both of you see the sent text. The next speaker takes over automatically.</p>
@@ -23,12 +23,12 @@
    </details>
    <details><summary>Control, drawing and photos</summary>
     <p>The name at the top shows who controls the desktop. In shared apps, <b>Pass</b> gives your friend control. The glowing app returns you to the story.</p>
-    <p>While watching, choose <b>Draw</b> to tap a dot or drag a line with your finger, Pencil or mouse. Both see the marks. Choose <b>Scroll</b> to read independently. With <b>Pencil</b>, draw with the pen and scroll with a finger. This device remembers the setting.</p>
-    <p>For a frame check, the watcher reads the clue aloud. The other player drags the slider or taps <b>Step</b>. The watcher taps <b>Mark frame</b>, then the controller picks the detail you described and taps <b>Freeze</b>. Alone, do both.</p>
+    <p>While watching, choose <b>Draw</b> to tap a dot or drag a line with your finger, Pencil or mouse. Both see the marks. Choose <b>Scroll</b> to read independently. With <b>Pencil</b>, draw with the pen or trackpad and scroll with a finger. This device remembers the setting.</p>
+    <p>For a frame check, the watcher can say the clue aloud or tap <b>Earlier</b>, <b>Later</b> or <b>Hold</b> to guide the slider. The other player drags the slider or taps <b>Step</b>. The watcher taps <b>Mark frame</b>, then the controller picks the detail you described and taps <b>Freeze</b>. Alone, do both.</p>
    </details>
    <details><summary>Sound and time limits</summary>
     <p>Tap <b>Sound off</b> on each device to turn sound on. Open <b>Access</b> for volume, captions, reduced scares or tap to hold.</p>
-    <p>In The Long Night the host can choose <b>No time limits for either player</b> in the lobby, including when resuming. During an alert, follow the prompts for your name. Help does not pause play.</p>
+    <p>In The Long Night the host can choose <b>No time limits for either player</b> in the lobby, including when resuming. During an alert, follow the prompts for your name. Use <b>Pause</b> or press Escape to stop both clocks and read earlier texts privately. Both players must be ready to resume. Help leaves the clocks running.</p>
     <button id="guideAccess">Open Access</button>
    </details>
    <details><summary>Saving and reconnecting</summary>
@@ -45,7 +45,7 @@
  const canAct = () => ready() && s.story && !s.ending && s.owner===me && !joint() && !busy()
  function direction(){
   if(!playing) return me ? 'Tap Join to connect. Turn sound on here if you want to hear the game.' : 'Playing on two devices? Host here and send an invite. Your friend opens your link.'
-  if(!ready()) return me ? 'Check that the host is online. Try reconnecting or ask for a fresh invite.' : 'Keep this tab open. When Invite appears, tap it and send the copied link to your friend.'
+  if(!ready()) return me ? 'Check that the host is online. Try reconnecting or ask for a fresh invite.' : 'Keep this tab open. Tap Invite to share the link with your friend.'
   if(s.ending) return 'Open the transcript to look back at your conversation.'
   if(!s.story) return 'The player in control can open Help for puzzle hints. You can draw or scroll while you wait.'
   if(joint()) return live ? (choiceLocked ? 'Your answer is in. Wait for your friend to choose.' : 'Choose on your own screen. Both answers will appear together.') : 'Choose for '+names[soloFirst===null?0:1]+'. '+(soloFirst===null?'Then hand over the device or choose again yourself.':'Both answers appear after this pick.')
@@ -55,10 +55,10 @@
    if(!live) return 'Tap a reply to send it as '+names[step.who]+'. Follow the name as you switch roles.'
    return watching ? names[s.owner]+' is choosing a text. You’ll see only the message they send.' : 'Only you see these replies. Tap one to send it to '+names[1-me]+'.'
   }
-  if(window.atTimecards?.()&&!canLeaveCards())return live?'Open your own card, then wait for '+names[1-me]+' to open theirs.':'Open both cards to compare them.'
+  if(window.atTimecards?.()&&!canLeaveCards())return s.flags.timecards===3?'Compare the hours. Mark the shift on your card.':live?'Open your own card, then wait for '+names[1-me]+' to open theirs.':'Open both cards to compare them.'
   if(s.beat==='borrowed')return 'Check the sent copy on '+names[0]+'’s screen, then choose the matching text as '+names[1]+'.'
   if(window.cupsActive?.()&&!canLeaveMugs())return live?'Each person remembers the other’s mug. Share your clue, then choose your own.':'Read both memories and choose for each friend.'
-  if(window.focusActive?.() && !canLeaveFocus()) return !live?'Slide or step, mark the frame, choose the detail and freeze.':watching?'Read your clue aloud. Tap Mark frame when the picture matches.':'Slide or step while your friend guides you. When they mark a frame, choose the detail they described and tap Freeze.'
+  if(window.focusActive?.() && !canLeaveFocus()) return !live?'Slide or step, mark the frame, choose the detail and freeze.':watching?'Send a signal or read your clue aloud. Tap Mark frame when the picture matches.':'Slide or step while your friend guides you. When they mark a frame, choose the detail they described and tap Freeze.'
   if(watching) return names[s.owner]+' controls this window. Use Draw to point or Scroll to read. Ask them to tap Pass to swap.'
   return live?'You control the shared window. Choose an action or tap Pass to let your friend decide.':'Follow the named player’s prompt. You can take both turns here.'
  }

@@ -1,0 +1,39 @@
+/* During story setup the connection card replaces the inactive app and dock. */
+body.swPairing main,body.swPairing nav,body.swPairing #clock{display:none!important}
+#tools.swLink{
+ display:block;max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px);
+ overflow:auto;overscroll-behavior:contain;width:min(340px,95vw);
+ padding:14px 18px;background:#0c1b32;color:#f0f8ff;
+ border:1px solid #7394b8;box-shadow:0 16px 46px #030919a0;
+ font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere
+}
+.swPairing #tools.swLink{
+ inset:calc(50% + 18px) auto auto 50%;transform:translate(-50%,-50%);
+ width:min(448px,94vw);padding:23px 25px;border-radius:18px
+}
+#tools.swLink .linkSeat{
+ font:600 13px/1.5 monospace;color:#b4f6e9;letter-spacing:.4px;
+ border-bottom:1px solid #395575;padding-bottom:11px
+}
+#tools.swLink h2{font:600 23px/1.14 Georgia,serif;letter-spacing:-.5px;margin:13px 0 7px}
+.swPairing #tools.swLink h2{font-size:clamp(25px,4vw,33px);margin-top:19px}
+#tools.swLink p{margin:0;color:#c3d5ed}
+#tools.swLink .linkActions:not(:empty){display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#tools.swLink button{flex:1 1 auto;min-height:46px;padding:8px 12px;background:#243c5d;font:600 15px/1.35 system-ui,sans-serif}
+#tools.swLink button:hover{background:#355479}
+#tools.swLink button.primary{background:#8bf4d9;color:#042c31}
+#tools.swLink button.primary:hover{background:#c1ffef}
+#tools.swLink #inviteFeedback:not(:empty){margin-top:12px;color:#b4f6e9;font-size:14px}
+#inviteManual{margin-top:9px;user-select:text;-webkit-user-select:text;font:16px/1.4 monospace}
+/* Survival stays playable while the host waits. Keep the invitation above it. */
+body:not(.swPairing) #tools.swLink{
+ top:43px;display:flex;flex-wrap:wrap;gap:6px 12px;width:auto;
+ max-width:min(760px,97vw);padding:4px 10px
+}
+body:not(.swPairing) #tools.swLink .linkSeat{display:none}
+body:not(.swPairing) #tools.swLink h2{font:600 14px/1.2 system-ui,sans-serif;margin:0}
+body:not(.swPairing) #tools.swLink p{font-size:13px}
+body:not(.swPairing) #tools.swLink .linkActions{margin:0}
+body:not(.swPairing) #tools.swLink #inviteFeedback{margin:0}
+body:not(.swPairing) #tools.swLink #inviteFeedback:empty{display:none}
+@media(max-height:500px){.swPairing #tools.swLink{padding:12px 18px}}

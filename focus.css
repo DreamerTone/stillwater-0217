@@ -1,10 +1,13 @@
 .focusCheck{
- display:flex;align-items:center;gap:8px;
+ display:flex;align-items:center;gap:8px;min-height:56px;
  padding:6px 9px;border-left:3px solid #7ee8e0;
  background:#071932ed;color:#c2f9f4;font-size:14px;line-height:1.35
 }
-.focusCheck [role=status]{flex:1;overflow-wrap:anywhere}
+.focusBrief{flex:1;overflow-wrap:anywhere}
+.focusSignal{display:block;color:#ffcf94}
+.focusSignal:empty{display:none}
 .focusKeys{display:flex;flex-wrap:wrap;gap:6px;max-width:55%;justify-content:flex-end}
+.focusKeys:has([data-focus-signal]:not([hidden])){max-width:60%}
 .focusKeys:not(:has(button:not([hidden]))){display:none}
 /* Keep the touch alternative above the shared ink overlay in either ink mode. */
 body.long main section .focusCheck .focusKeys button{
@@ -14,13 +17,40 @@ body.long main section .focusCheck .focusKeys button{
 body.long main section .focusCheck .focusKeys button[hidden]{display:none}
 body.long main section .focusCheck .focusKeys button:hover{background:#216682}
 body.long main section .focusCheck .focusKeys button:active{background:#0e3852}
+body.long main section .focusCheck .focusKeys [data-focus-signal]{
+ background:#112d4b;border-color:#6589ac;padding-inline:8px
+}
+body.long main section .focusCheck .focusKeys [data-focus-signal]:hover{background:#235178}
 .focusKeys button:focus-visible{outline:2px solid white;outline-offset:2px}
 body.long main section .focusCheck button:disabled,
 .focusCheck~.storyActions button:disabled{opacity:.58;cursor:default}
 .focusCheck.done{border-color:#f3b094;color:#ffdfcf}
 .focusCheck.done .focusKeys{display:none}
-.scrubLine:has(+.focusCheck) input:disabled{opacity:.95}
+.scrubLine.focusScale{
+ display:grid;grid-template-columns:18% repeat(6,minmax(0,1fr));gap:0;
+ font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums
+}
+.focusScale .focusFrame{
+ grid-row:1/3;justify-self:center;max-width:6ch;text-align:center;
+ font-weight:bold;color:#9df1df
+}
+/* Align each number with the thumb centre on a native range control. */
+.scrubLine.focusScale input{
+ grid-column:2/-1;justify-self:center;width:calc(83.333% + 16px);margin:0
+}
+.scrubLine.focusScale input:disabled{opacity:.95}
+.focusScale button{
+ min-height:44px;padding:0;color:#c2dfec;background:none;border-radius:5px
+}
+.focusScale button:disabled{cursor:default;-webkit-text-fill-color:currentColor;opacity:1}
+.focusScale button[aria-current]{
+ font-weight:bold;color:#92ffeb;background:#17485e;box-shadow:inset 0 -2px #7ee8e0
+}
+.focusScale button:enabled:hover{background:#216682;color:white}
+.focusScale button:disabled:not([aria-current]){background:none}
 @media(max-width:560px){
  .focusCheck{display:block}
- .focusKeys{max-width:none;margin-top:5px;justify-content:flex-start}
+ .focusCheck .focusKeys,.focusCheck .focusKeys:has([data-focus-signal]){
+  max-width:none;margin-top:5px;justify-content:flex-start
+ }
 }

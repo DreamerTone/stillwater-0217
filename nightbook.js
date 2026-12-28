@@ -78,17 +78,42 @@ function mountMugs(){
 }
 // A host's first playthrough remains intact during chapter replays.
 const chaptersKey='stillwater-book'
+let pendingStart=null,previewRoute=null
 function bookmarkNight(){
  if(me||!s.long)return
  if(!s.nightId)s.nightId=Date.now().toString(36)
+ if(previewRoute?.id!==s.nightId)previewRoute=null
+ if(previewRoute){
+  if(s.route.length<=previewRoute.turn){
+   s.browsing=true
+   return
+  }
+  delete s.browsing
+  const book=saved(chaptersKey)
+  if(book?.id===s.nightId){
+   book.alternate=previewRoute.entries
+   try{localStorage.setItem(chaptersKey,JSON.stringify(book));previewRoute=null}
+   catch{s.bookFailed=true;return}
+  }else previewRoute=null
+ }
  const n=s.ending?11:chapterFor(s).n
- if(!s.ending&&s.beat!=='wake'&&s.beat!==bridge[chapterOrder[n-1]?.end])return
+ if(s.beat==='wake'&&!s.revisit&&!s.route.length){
+  pendingStart=JSON.parse(JSON.stringify(s))
+  return
+ }
+ const opening=pendingStart?.nightId===s.nightId
+ if(!opening&&!s.ending&&s.beat!=='wake'&&s.beat!==bridge[chapterOrder[n-1]?.end])return
  const savedBook=saved(chaptersKey)
  const book=savedBook?.id===s.nightId?savedBook:{id:s.nightId,entries:{}}
  const entries=s.revisit?(book.alternate??={}):book.entries
- if(entries[n])return
- entries[n]={...s}
- try{localStorage.setItem(chaptersKey,JSON.stringify(book))}catch{}
+ if(opening)book.entries[1]??=pendingStart
+ if(!opening&&entries[n])return
+ if(!opening||n>1)entries[n]={...s}
+ try{
+  localStorage.setItem(chaptersKey,JSON.stringify(book))
+  pendingStart=null
+  delete s.bookFailed
+ }catch{s.bookFailed=true}
 }
 function chapterMenu(){
  if(!s.long||me)return ''
@@ -101,7 +126,7 @@ function chapterMenu(){
   links='<h3>First story</h3>'+links+'<h3>Latest alternate route</h3>'+extra
  }
  if(s.revisit)links='<button data-revisit="11">Return to first ending and texts</button>'+links
- return links?'<details class="chapterMenu"><summary>Revisit a chapter together</summary><p>Your first ending and texts stay here until you start a new story.</p>'+links+'</details>':''
+ return links?'<details class="chapterMenu"><summary>Revisit a chapter together</summary><p>Your first ending stays here. You can look around before deciding. Your first new choice replaces the later chapters of your alternate route.</p>'+links+'</details>':''
 }
 document.addEventListener('click',ev=>{
  const control=ev.target.closest('[data-revisit]')
@@ -112,11 +137,12 @@ document.addEventListener('click',ev=>{
  const book=saved(chaptersKey)
  const source=alt?book?.alternate:book?.entries
  if(book?.id!==s.nightId||!source?.[key])return
+ // Previewing a chapter does not replace the previous branch or autosave.
+ previewRoute=null
  if(key!=='11'){
-  // A fresh branch retains alternate checkpoints up to the place we
-  // returned to, never replacing the original ten entry points.
-  book.alternate=alt?Object.fromEntries(Object.entries(source).filter(([n])=>+n<=+key)):{}
-  try{localStorage.setItem(chaptersKey,JSON.stringify(book))}catch{}
+  const entries=alt?Object.fromEntries(Object.entries(source).filter(([n])=>+n<=+key)):{}
+  entries[key]={...source[key],revisit:true}
+  previewRoute={id:s.nightId,turn:source[key].route.length,entries}
  }
  if($('#gameGuide')?.open)$('#gameGuide').close()
  const untimed=s.untimed
@@ -160,16 +186,25 @@ function resumeLabel(){
  show()
 }
 // One reply lets it wait where the owner isn't looking. Leave the app usable.
+let shoulderDelay
 function besideYou(){
+ hallAfterimage()
  const show=s.long&&playing&&!s.ending&&s.responses?.underbed===0&&
   (s.beat==='lower'||s.beat==='chase')&&!comfort.calm&&(live||status==='Local')
  const old=$('#otherSide')
- if(!show){old?.remove();return}
+ if(!show){unschedule(shoulderDelay);old?.remove();return}
  const layer=old||document.createElement('div')
  layer.id='otherSide'
  layer.setAttribute('aria-hidden','true')
  layer.classList.toggle('near',s.beat==='chase')
- if(!old)main.before(layer)
+ if(!old){
+  // The reply comes back a second late, from the other side of the room.
+  if(live&&me===1){
+   layer.classList.add('opposite','waiting')
+   shoulderDelay=schedule(()=>layer.classList.remove('waiting'),1100)
+  }
+  main.before(layer)
+ }
 }
 resumeLabel()
 

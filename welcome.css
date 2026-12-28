@@ -1,0 +1,111 @@
+/* The cabin is a quarter of the way across the wallpaper at every crop. */
+main:has(.swWelcome){top:46px;bottom:12px}
+@media(min-width:710px) and (orientation:landscape){
+ main:has(.swWelcome){left:clamp(13vw,568px + 28vh - 50vw,37vw)}
+ main article.swWelcome:not(.big){width:min(520px,59vw)}
+}
+main article.swWelcome,main:has(#accessTiming) article.swWelcome{
+ --line:#51729a;
+ background:linear-gradient(160deg,#213d61b8,transparent 48%),#07172eef;
+ border:1px solid #95b3db;border-radius:14px;color:#f6faff;
+ box-shadow:inset 0 1px #fff5,0 14px 40px #01091799;
+ backdrop-filter:none;-webkit-backdrop-filter:none;animation:none
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.stillMotion) main .swWelcome{animation:swArrive .2s ease-out}
+ @keyframes swArrive{from{transform:translateY(7px)}}
+}
+.swWelcome>.bar{
+ display:flex;align-items:center;gap:12px;cursor:default;flex:none;
+ background:#172e4d;border-bottom:1px solid #496789;
+ min-height:44px;padding:8px 24px
+}
+.swWelcome>.bar svg{width:25px;height:20px}
+.swWelcome>.bar span{color:#93b6d7}
+.swWelcome section{
+ padding:24px 26px 22px;scrollbar-color:#96bccd #152843;scrollbar-width:thin
+}
+.swWelcome h1{display:flow-root;margin:0 0 12px;line-height:1}
+.swWelcome h1 span{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+}
+.swWelcome h1 svg{width:min(100%,324px);height:auto;display:block}
+.swWelcome section>:is(#openEndings,#keepsakes){
+ float:right;margin:0 0 6px 12px;min-height:44px;
+ background:#133452;color:#acf6e8;border:1px solid #4c8194;font-size:14px
+}
+.swWelcome section>:is(#openEndings,#keepsakes):hover{background:#215479}
+.swWelcome h1+p{clear:both;line-height:1.45;margin:0 0 18px;color:#ecf3ff;text-wrap:balance}
+.swWelcome #mode,.swWelcome .row input{
+ min-height:44px;padding-block:9px;padding-left:12px;
+ color:#fff;background-color:#102947;border:1px solid var(--line);
+ border-radius:7px;font-size:16px
+}
+.swWelcome #mode{cursor:pointer;margin-bottom:12px}
+.swWelcome .row{gap:14px}
+.swWelcome .row>*{
+ flex:1;min-width:0;color:#b2eaff;font-size:14px;font-weight:600
+}
+.swWelcome .row input,.swWelcome .row strong{
+ display:block;margin-top:5px;font-weight:400;font-size:16px;color:#fff;
+ overflow-wrap:anywhere
+}
+.swWelcome .row input{padding-right:9px}
+.swWelcome #accessTiming,.swWelcome #resumeBox{
+ min-height:44px;cursor:pointer;gap:8px;font-size:14px;color:#ddedff
+}
+.swWelcome :is(#accessTiming,#resumeBox) input{margin:0}
+.swWelcome #accessTiming{margin:-8px 0 5px}
+.swWelcome .actions{
+ grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+ gap:10px;margin:20px 0 0
+}
+.swWelcome .actions button{
+ padding:10px 8px;min-height:46px;font-weight:600;
+ border:1px solid #608ab5;color:#e4f1ff;background:#1b3d68
+}
+.swWelcome .actions button:hover{background:#295488}
+.swWelcome .actions .primary{
+ background:linear-gradient(#276dce,#1a55ad);border-color:#84baff;
+ box-shadow:inset 0 1px #f3faff38;color:white
+}
+.swWelcome .actions .primary:hover{background:#2873d3}
+.swWelcome [data-act=join],.swWelcome #resumeBox{grid-column:1/-1}
+.swWelcome #feedback{margin:0;overflow-wrap:anywhere}
+.swWelcome #feedback:not(:empty){margin-top:12px;padding:0}
+.swWelcome section>small{
+ display:block;margin-top:18px;padding-top:13px;
+ border-top:1px solid #405c7c;color:#c5d7f3;
+ font-size:13px;line-height:1.55;opacity:1
+}
+.swWelcome :focus-visible{outline:2px solid #a6fff2;outline-offset:2px}
+body:has(.swWelcome) #accessButton{color:#a6f5e5}
+body:has(.swWelcome) #accessButton span{display:inline}
+@media(max-height:680px),(max-width:540px){
+ .swWelcome section{padding:16px}
+ .swWelcome h1{min-height:44px;display:flex;align-items:center;margin-bottom:8px}
+ .swWelcome h1 svg{max-width:288px}
+ .swWelcome>.bar{padding-inline:16px}
+ .swWelcome h1+p{margin-bottom:12px}
+ .swWelcome .actions{margin-top:12px;gap:7px}
+ .swWelcome section>small{margin-top:12px;padding-top:10px}
+}
+@media(max-width:400px){
+ .swWelcome h1+p br{display:none}
+ .swWelcome #mode{font-size:14px}
+ .swWelcome .row{gap:8px}
+ .swWelcome .row input:not(:focus){font-size:14px;padding-inline:5px}
+ .swWelcome section>small{font-size:12px}
+ .swWelcome .actions button{padding-inline:4px}
+}
+@media(max-width:360px){
+ body:has(.swWelcome) header{padding-inline:5px;gap:4px}
+ main:has(#accessTiming) .swWelcome section,.swWelcome section{padding:10px 12px}
+ .swWelcome #accessTiming,.swWelcome #resumeBox{font-size:13px}
+ .swWelcome section>small{padding-top:6px;margin-top:6px}
+ .swWelcome #mode{padding-left:8px;padding-right:28px}
+}
+@media(forced-colors:active){
+ .swWelcome h1 span{position:static;width:auto;height:auto;clip-path:none}
+ .swWelcome h1 svg{display:none}
+}

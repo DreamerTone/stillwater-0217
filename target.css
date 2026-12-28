@@ -1,0 +1,11 @@
+.aimPhoto{position:relative;scroll-margin-block:6px}
+.aimPhoto.aiming{outline:2px solid #90ffed;outline-offset:2px}
+.aimCursor{
+ display:none;pointer-events:none;position:absolute;transform:translate(-50%,-50%);
+ width:clamp(16px,5%,26px);aspect-ratio:1;border:2px solid #9bffe8;
+ box-shadow:0 0 0 2px #05141c,inset 0 0 0 1px #05141c;scroll-margin:8px
+}
+.aimPhoto.aiming .aimCursor{display:grid;place-items:center}
+.aimCursor::after{content:"";width:4px;height:4px;background:white;outline:1px solid #041220}
+#aimHelp{font-size:14px;line-height:1.35;color:#ddfff9;margin:0 0 8px}
+#aimPosition{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}

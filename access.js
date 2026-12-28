@@ -105,7 +105,13 @@
   }
  }
  trigger.onclick = () => {
-  if(hunt||hall||draft||s.line)return
+  if(!onBreak()&&(hunt||hall||draft||s.line&&(live||status==='Local'))){
+   screenNotice.textContent='Pause to change accessibility settings.'
+   screenNotice.hidden=false
+   clearTimeout(noticeTimer)
+   noticeTimer=setTimeout(()=>screenNotice.hidden=true,4000)
+   return
+  }
   dialog.showModal()
   dialog.scrollTop = 0
   trigger.setAttribute('aria-expanded', 'true')
@@ -124,7 +130,7 @@
  for (const type of ['keydown','keyup']) dialog.addEventListener(type, e => e.stopPropagation())
  // A remote player can start a timed action while local settings are open.
  const urgent = new MutationObserver(() => {
-  if (dialog.open && (hunt || hall || draft || s.line)) dialog.close()
+  if (!onBreak() && dialog.open && (hunt || hall || draft || s.line)) dialog.close()
  })
  for (const el of [panel, camera, outbox]) urgent.observe(el, {attributes:true, attributeFilter:['hidden']})
 
@@ -163,26 +169,55 @@
  cue('tape', 'A sequence of notes')
  cue('stamp','Paper slides, then a heavy stamp')
  cue('tick','Four evenly spaced ticks')
- cue('knock pipe belt fuse', 'Two knocks, then a third')
+ cue('knock', 'Two knocks, then a third')
+ cue('pipe', 'Two ringing taps, breath, then a third tap')
+ cue('belt', 'A buckle clicks and fabric stretches')
+ cue('fuse', 'A switch snaps, then a crackle')
+ cue('diner', 'A chair scrapes across tile, then a brass bell rings')
+ cue('chair', 'A breath, then a chair drags right')
+ cue('ceramic', 'Dial tone, then a cup shatters')
+ cue('crossed', 'Two clicks, then slow and fast breaths')
+ cue('pilothouse', 'Two pages turn over a faint hiss')
+ cue('sleeve', 'A bolt catches, then a breath and sliding cloth')
+ cue('winch', 'Metal strains twice, then a close breath')
+ cue('hull', 'Two low knocks echo underwater')
+ cue('radio', 'A thin whistle in static, then a click')
+ cue('crackle', 'Breathing through static')
+ cue('nail', 'A scratch, one tap left, two right')
+ cue('towel', 'Metal clinks, then cloth rubs back and forth')
+ cue('bench', 'Wood creaks, then a soft breath')
+ cue('echoBreath', 'Three breaths, closer together each time')
+ cue('typewriter', 'Four keys clack, then a bell rings')
+ cue('handset', 'A receiver lifts, then a slow breath')
+ cue('dockMic', 'Three knocks over water, then a breath')
+ cue('bellDock', 'A bell, three knocks, then a breath')
+ cue('palm', 'Four muffled taps')
+ cue('voicemail', 'One beep, a breath, then two beeps')
  cue('wiper', 'Rain and squeaking wipers')
  cue('rain', 'Steady rain')
  cue('bell chime dawn', 'A bell rings')
  cue('phone', 'Telephone ringing')
  cue('dial', 'Dial tone, then a thud')
- cue('mimic hush closet listen', 'Breathing, left to right')
+ cue('mimic', 'Three breaths, then a hinge squeaks')
+ cue('closet', 'Two breaths, then a footstep')
+ cue('hush listen', 'Breathing, left to right')
  cue('engine', 'Engine rumble')
- cue('horn ferry fog', 'A low horn sounds')
+ cue('horn', 'One horn blast, then two lower blasts')
+ cue('ferry fog', 'A low horn sounds')
  cue('glass behind scratch cupboard', 'Scraping on both sides')
  cue('drip below water ripple deep', 'Water bubbling')
  cue('splash', 'A heavy splash')
  cue('run', 'Quickening footsteps')
  cue('hinge', 'A hinge creaks')
  cue('intake', 'A sharp breath')
- cue('face visitor hit breach bite', 'A crash and a shriek')
+ cue('face', 'A low crash')
+ cue('hit', 'A crash and a shriek')
+ cue('mirrorBreak', 'Glass shatters, scattering to both sides')
+ cue('undertow', 'A heavy splash muffles to a low rumble')
  cue('silence blackout', 'A thud, then silence')
  cue('approach', 'Steps crossing the room')
- cue('metalImpact','Metal buckles and rings')
- cue('dryImpact','A close, dry crunch')
+ cue('breach metalImpact','Metal buckles and rings')
+ cue('bite dryImpact','A close, dry crunch')
  cue('seize', 'A stifled cry')
  cue('lostline', 'A phone rings underwater')
  cue('bar', 'Metal sliding')
@@ -199,18 +234,36 @@
  notice.setAttribute('aria-atomic', 'true')
  document.body.append(notice)
  let cueTimer, lastCue = 0
+ const delayedCues={
+  winch:['Metal strains twice',2860,'A close breath'],
+  bench:['Wood creaks',1270,'A soft breath'],
+  chair:['A breath',1240,'A chair drags right'],
+  dockMic:['Three knocks over water',1610,'A breath on the right'],
+  bellDock:['A bell, then three knocks',2470,'A breath on the right'],
+  mimic:['Breathing quickens',2780,'A hinge squeaks'],
+  closet:['Two breaths',2820,'A single footstep']
+ }
  function hideCue() {
-  clearTimeout(cueTimer)
+  unschedule(cueTimer)
   notice.textContent = ''
  }
- window.captionCue = id => {
+ window.captionCue = (id, position) => {
   if (!prefs.captions || !cues.has(id)) return
-  const now = performance.now()
+  const now = gameNow()
   if (id === 'switch' && now - lastCue < 1000) return
   lastCue = now
-  clearTimeout(cueTimer)
-  notice.textContent = '[' + cues.get(id) + ']'
-  cueTimer = setTimeout(hideCue, id === 'switch' ? 1150 : 2750)
+  unschedule(cueTimer)
+  const prefix = position && /^note[0-2]$/.test(id) ? position + ' · ' : ''
+  const split=delayedCues[id]
+  notice.textContent = '[' + prefix + (split?.[0]||cues.get(id)) + ']'
+  if(split){
+   cueTimer=schedule(()=>{
+    if(!prefs.captions)return
+    notice.textContent='['+split[2]+']'
+    lastCue=gameNow()
+    cueTimer=schedule(hideCue,1600)
+   },split[1])
+  }else cueTimer = schedule(hideCue, id === 'switch' ? 1150 : 2750)
  }
  // Leave the desktop and any urgent controls in place, without a loud impact.
  const still = document.createElement('div')
@@ -219,9 +272,9 @@
  document.body.append(still)
  let stillTimer
  window.comfortStill = () => {
-  clearTimeout(stillTimer)
+  unschedule(stillTimer)
   hideCue()
   still.textContent = '◇  Signal interrupted'
-  stillTimer = setTimeout(() => { still.textContent = '' }, 1900)
+  stillTimer = schedule(() => { still.textContent = '' }, 1900)
  }
 })()

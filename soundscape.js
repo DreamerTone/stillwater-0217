@@ -3,7 +3,7 @@ let mix,grain,lastPage='',lastPulse=0,cutCounter=0,track=[],quietUntil=0
 const sounding=new Set()
 let impactVariant=0,pendingListen=null
 function cancelListen(){
- if(pendingListen)clearTimeout(pendingListen.timer)
+ if(pendingListen)unschedule(pendingListen.timer)
  pendingListen=null
 }
 function mixBus(){
@@ -77,7 +77,8 @@ function foley(id){
  const replay=id.startsWith('tape:')
  if(replay)id=id.slice(5)
  const still=id==='blackout'||id==='silence'||id==='listen'||id==='still'
- const strike=['hit','seize','bite','breach'].includes(id)
+ const strike=['hit','seize','bite','breach','mirrorBreak','undertow'].includes(id)
+ if(strike&&comfort.calm){silenceFoley();comfortStill();return}
  const interrupts=old=>replay||old.replay||still||strike||old.id===id
  // Muted players get the same pause and interruption rules as the audio.
  if(pendingListen&&interrupts(pendingListen))cancelListen()
@@ -88,14 +89,14 @@ function foley(id){
  // Clear delayed steps as well as audible tails. A replay owns the foreground.
  if(audible)for(const old of sounding)if(interrupts(old))stopGesture(old,.03)
  if(pause&&!document.hidden){
-  pendingListen={id,replay,timer:setTimeout(()=>{
+  pendingListen={id,replay,timer:schedule(()=>{
    pendingListen=null
    if(!document.hidden)captionCue(id)
   },pause*1000)}
  }
  if(!audible)return
  const group=gesture(id,replay)
- const rest=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)}
+ const rest=ms=>{quietUntil=Math.max(quietUntil,gameNow()+ms)}
  if(replay)rest(5400)
  if(strike)rest(3200)
  function voice(type){
@@ -129,7 +130,120 @@ function foley(id){
   hum(t,d,f,f*.994,v,p,.005)
   hum(t+.013,d*.76,f*1.59,f*1.57,v*.42,p,.003)
  }
+ function clack(t,p,v=1){
+  air(t,.1,3360,831,.08*v,p,.002)
+  hum(t,.095,612,230,.038*v,p,.002)
+  ring(t+.021,p,893,.017*v,.12)
+ }
+ function receiver(t,p){
+  clack(t,p)
+  hum(t+.06,1.2,350,350,.021,p)
+  hum(t+.06,1.2,440,440,.016,p)
+  air(t+.06,1.7,2250,1230,.034,p,.04)
+ }
+ function chair(t){
+  thud(t,-.55,.37)
+  scrape(t+.08,-.35,.78)
+  wire(t+.16,.48,344,486,.019,.1,.085)
+  air(t+.48,.43,1100,460,.096,.39,.09,3)
+  thud(t+.89,.45,.54)
+ }
  switch(id){
+ case 'diner':
+  // Sleeve, chair feet across tile, then the two strikes of the doorbell.
+  air(0,.42,2380,325,.096,-.56,.10)
+  chair(.38)
+  for(const [t,v] of [[2.1,1],[2.32,.59]]){
+   clack(t,.58,.4*v)
+   ring(t,.58,831,.039*v,1.94)
+   ring(t+.004,.52,1097,.019*v,1.22)
+  }
+  break
+ case 'chair':breath(0,-.65,.75,.84);chair(1.24);break
+ case 'ceramic':
+  receiver(0,-.3)
+  air(.25,1.69,3040,1430,.04,.5,.27)
+  thud(1.58,.45,.55)
+  for(const [i,t] of [1.58,1.604,1.66,1.81,1.93,2.16].entries()){
+   clack(t,.4-i*.14,1-i*.1)
+   ring(t,.31-i*.13,1230+i*135,.023-i*.002,.47)
+  }
+  break
+ case 'crossed':
+  clack(0,-.68);clack(.16,.71)
+  breath(.27,-.69,.81,1.45);breath(2,.63,.96,.69);break
+ case 'pilothouse':
+  air(0,3.2,1810,590,.036,-.53,.26)
+  for(const t of [.2,1.71]){
+   air(t,.46,871,3040,.086,.35,.18)
+   air(t+.21,.31,2650,526,.072,.42,.035)
+   clack(t+.47,.43,.52)
+  }
+  break
+ case 'sleeve':
+  clack(.02,.34);thud(.13,.3,.41);breath(.32,-.3,.79,.7)
+  air(1.19,.65,515,2340,.08,.3,.17)
+  air(1.96,.64,2340,501,.08,-.39,.15);break
+ case 'winch':
+  hum(0,2.2,83,54,.043,.06,.19)
+  for(const t of [.05,1.08]){
+   wire(t,.65,313,663,.022,.41,.22)
+   air(t,.57,621,2220,.077,.48,.23,5)
+   ring(t+.32,-.31,741,.022,.78)
+  }
+  breath(2.86,-.21,.78,.51);break
+ case 'hull':
+  air(0,2.84,601,166,.11,.16,.19)
+  for(const t of [.43,.89]){
+   thud(t,-.44,.62);ring(t,-.37,187,.035,1.21)
+   ring(t+.14,.71,188,.011,.91)
+  }
+  break
+ case 'radio':case 'crackle':
+  air(0,2.65,2530,1630,.055,.33,.05)
+  for(const t of [0,.095,.48,.95,1.34,1.48])air(t,.135,3720,981,.066,-.39,.003)
+  if(id==='radio'){hum(.14,1.81,868,867,.011,-.18);clack(1.97,.21)}
+  else breath(.67,-.52,.86,1.39)
+  break
+ case 'nail':
+  scrape(0,-.38,1.3)
+  for(const [i,t] of [.99,1.69,1.95].entries()){
+   const p=i?.67:-.6
+   clack(t,p,.83);ring(t,p,i?478:1310,.021,.32)
+  }
+  break
+ case 'towel':
+  ring(0,-.42,1187,.026,.63);clack(.13,-.24,.64)
+  wire(.19,.41,142,561,.016,-.23,.09)
+  for(let i=0;i<7;i++)air(.68+i*.42,.49,i%2?2110:640,i%2?640:2110,.084,i%2?-.41:.46,.18)
+  break
+ case 'bench':
+  wire(0,.84,184,103,.019,.34,.18)
+  air(.13,.64,1650,327,.065,.39,.11,3)
+  breath(1.27,-.35,.66,.58);break
+ case 'echoBreath':
+  for(const [i,t] of [0,1.49,2.29].entries())breath(t,i%2?.51:-.52,.57+i*.15,.62)
+  break
+ case 'typewriter':
+  for(const [i,t] of [0,.39,.9,1.52].entries()){
+   clack(t,-.56+i*.21,.96);thud(t+.044,-.44+i*.21,.26)
+  }
+  ring(2.03,.46,1064,.026,.96);break
+ case 'handset':clack(0,-.48);thud(.1,-.31,.39);breath(.51,.18,.76,1.14);break
+ case 'dockMic':case 'bellDock':{
+  const offset=id==='bellDock'?.86:0
+  if(offset)call(.02,.46)
+  else air(0,3.47,1490,260,.098,.52,.24)
+  for(const t of [0,.37,1.11])thud(t+offset,-.46,.72)
+  breath(1.61+offset,.41,.8,.81);break
+ }
+ case 'palm':
+  for(const t of [0,.27,.8,1.11])hum(t,.16,251,89,.062,-.07,.004)
+  break
+ case 'voicemail':
+  hum(0,.43,987,987,.031,.02);breath(.62,-.23,.79,.87)
+  for(const t of [1.92,2.19])hum(t,.17,659,659,.024,.18)
+  break
  case 'wiper':case 'rain':
   air(0,8,5100,2800,.023,-.58,1);air(.1,9,2200,1200,.029,.7,1.7)
   if(id==='wiper'){scrape(.7,-.35);scrape(2,.35,.78)}break
@@ -255,6 +369,20 @@ function foley(id){
   break
  case 'intake':
   air(.003,.47,324,1855,.085,-.37,.25,1.6);hum(.001,.48,63,83,.045,.2,.31);break
+ case 'mirrorBreak':
+  thud(0,.07,.89);air(0,.33,4310,710,.109,.03,.002)
+  for(const [i,t] of [0,.016,.044,.1,.17,.28,.43,.57].entries()){
+   const p=(i%2?1:-1)*(.13+i*.096)
+   ring(t,p,1080+i*161,.028-i*.0027,.56)
+   air(t,.11,3610,1380,.06-i*.006,p,.003)
+  }
+  break
+ case 'undertow':
+  thud(0,-.04,1.04);air(0,.82,2600,141,.135,.27,.01)
+  air(.042,1.8,1170,87,.119,-.44,.056)
+  hum(.02,1.27,185,48,.046,.2,.023)
+  for(const t of [.14,.26,.33,.55])hum(t,.15,128,295,.019,-.31,.008)
+  break
  case 'hit':case 'seize':case 'bite':case 'breach':{
   // Keep the first contact on the same frame for each material.
   const variation=material
@@ -332,8 +460,8 @@ function fracture(kind){
  const watch=new MutationObserver(()=>{if(!active())close()})
  watch.observe(main,{childList:true})
  function close(){watch.disconnect();layer.remove()}
- const later=(ms,fn)=>setTimeout(()=>active()?fn():close(),ms)
- const end=ms=>setTimeout(close,ms)
+ const later=(ms,fn)=>schedule(()=>active()?fn():close(),ms)
+ const end=ms=>schedule(close,ms)
  end(4800)
  const show=(html,style='')=>{layer.className=style;layer.innerHTML=html}
  const blank=()=>show('','full')
@@ -351,7 +479,7 @@ function fracture(kind){
  const r=s.responses||{},f=s.flags||{}
  const box=$('article')?.getBoundingClientRect()
  if(box)for(const [k,v] of Object.entries({x:box.left,y:box.top,w:box.width,h:box.height}))layer.style.setProperty('--'+k,v+'px')
- quietUntil=Math.max(quietUntil,performance.now()+5000)
+ quietUntil=Math.max(quietUntil,gameNow()+5000)
  if(kind==='parking'){
   // A normal album sync leaves a single bad exposure, then corrects itself.
   const silent=r.radio?.every(i=>i===2)||r.receipt===1
@@ -428,14 +556,14 @@ function fracture(kind){
    later(2880,()=>{foley('hollow');blank()})
    end(3280)
   }else{
-   later(1650,()=>{wide(31,'impact');foley('hit')})
+   later(1650,()=>{wide(31,'impact');foley('undertow')})
    later(2180,blank);end(2610)
   }
  }else if(kind==='mirror'){
   show(photoPlate(27),'swPhoto')
   foley('mirror')
   later(640,()=>show(photoPlate(28),'swPhoto'))
-  later(1200,()=>{wide(34,'swDrop');foley('hit')})
+  later(1200,()=>{wide(34,'swDrop');foley('mirrorBreak')})
   later(1860,()=>show(photoPlate(27),'swPhoto'))
   end(2310)
  }else if(kind==='backseat'){
@@ -521,12 +649,13 @@ function nightRender(){
  if(m?.type==='L'&&s.app===m.app)scrub(0)
  if(lastPage===s.beat)return
  lastPage=s.beat
- if(s.beat==='quietlake')quietUntil=performance.now()+10000
+ if(s.beat==='quietlake')quietUntil=gameNow()+10000
  if(s.beat==='future'||s.beat==='turnoff'||s.beat==='silence')foley('rain')
 }
 setInterval(()=>{
- if(!s.long||!enabled||!playing||s.ending||hall||hunt||!live&&status!=='Local'||performance.now()<quietUntil||document.hidden)return
- const n=chapterFor(s).n,t=performance.now()
+ if(onBreak())return
+ if(!s.long||!enabled||!playing||s.ending||hall||hunt||!live&&status!=='Local'||gameNow()<quietUntil||document.hidden)return
+ const n=chapterFor(s).n,t=gameNow()
  if(t-lastPulse<9000)return
  lastPulse=t+Math.random()*6400
  if(n<3||n===10){foley(pick(['rain','drip','fog']));return}

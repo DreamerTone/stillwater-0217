@@ -21,7 +21,7 @@ function taskView(){
 function finishTask(){
  const level=s.level
  next()
- if(level===4&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&!hall&&s.level===5)effect('visitor')},1900)}
+ if(level===4&&!s.seen){s.seen=true;schedule(()=>{if(!hunt&&!hall&&s.level===5)effect('visitor')},1900)}
  sync()
 }
 function taskAction(a,v){
@@ -60,7 +60,8 @@ function taskAction(a,v){
 let needle=0,remoteNeedle=0,lastTick=0
 function sweep(now){
  const bar=document.querySelector('.dial b')
- if(bar&&!hunt){
+ if(bar&&!hunt&&!onBreak()){
+ now=gameNow()
  if(s.owner===me){
  needle=Math.abs(((now/(19-s.locks*3))%200)-100)
  if(live&&now-lastTick>65){send({needle});lastTick=now}
@@ -78,10 +79,11 @@ window.addEventListener('keydown',e=>{
 let tapeRun=0
 function playTape(){
  const run=++tapeRun
- s.melody.forEach((n,i)=>setTimeout(()=>{
- if(run!==tapeRun||hunt)return
+ s.melody.forEach((n,i)=>schedule(()=>{
+ if(run!==tapeRun||hunt||s.app!=='Recorder'||s.story)return
+ captionCue('note'+n,i+1)
  tone([220,330,494][n],.52)
  const dot=document.querySelectorAll('.track i')[i]
- if(dot){dot.style.bottom=(n+1)*25+'%';dot.classList.add('playing');setTimeout(()=>{dot.classList.remove('playing');dot.style.bottom='45%'},520)}
+ if(dot){dot.style.bottom=(n+1)*25+'%';dot.classList.add('playing');schedule(()=>{dot.classList.remove('playing');dot.style.bottom='45%'},520)}
  },i*700))
 }

@@ -20,7 +20,14 @@ function recoverStory(){
  const checkpoint={guard:'hallway',hide:'chase',powertrial:'circuit',sealtrial:'buttonwall'}[s.beat]
  if(checkpoint){
   s.beat=checkpoint
-  if(s.route.at(-1)===checkpoint)s.route.pop()
+  if(s.route.at(-1)===checkpoint){
+   s.route.pop()
+   const last=s.log.at(-1),file=s.files.at(-1)
+   if(last?.[2]&&file&&last[1]==='↗ '+file[1]+' · '+file[0]){
+    s.log.pop()
+    s.files.pop()
+   }
+  }
   s.history=false
   openApp(storyPage().app)
  }
@@ -91,13 +98,13 @@ function paintLine(){
   guide=needsSignal?'Send the number to '+names[actor]+'.':(v.miss?'Wrong switch. ':'')+names[actor]+' must choose '+target+'.'
   controls='<button class="sendSignal" data-lineact="signal" '+(v.sent?'disabled':'')+'>'+(v.sent?'Sent':'Send')+' · '+target+'</button>'
  }else{
-  guide=needsSignal?'Wait for '+sender+' to send a number.':(v.miss?'Wrong switch. One more try. ':live?sender+' sent ':'Choose ')+target
+  guide=needsSignal?'Wait for '+sender+' to send a number.':(v.miss?'One more try. ':'')+'Tap '+target+' or press '+v.target+'.'
   controls='<div class="switches">'+[1,2].map(i=>`<button data-lineact="cut${i}" aria-keyshortcuts="${i}" ${needsSignal?'disabled':''}>${part} ${i}</button>`).join('')+'</div>'
  }
  // A late handoff still gives the receiver time to react. A first miss
  // leaves at least five seconds to correct it.
  const duration=v.phase?14000:18000
- const now=performance.now()
+ const now=gameNow()
  if(freshStep){lineUntil=now+duration;linePulse=0}
  else if(v.miss)lineUntil=Math.max(now+5000,lineUntil-2000)
  else if(v.sent)lineUntil=Math.max(now+4000,lineUntil)
@@ -136,7 +143,7 @@ function operateLine(who,action,beat,phase){
   v.failed=false;v.wrong=false;v.phase=0;v.attempt++
   resetSignal(v)
  }else{
-  if(!s.untimed&&performance.now()>=lineUntil)return failLine()
+  if(!s.untimed&&gameNow()>=lineUntil)return failLine()
   const actor=lineScript()[phase][0]
   if(live&&!v.sent){
    if(action!=='signal'||who!==1-actor)return
@@ -156,7 +163,11 @@ function operateLine(who,action,beat,phase){
    s.line=null
    s.log.push([2,first?'Line disconnected · 1 listener stayed on.':'Device removed · Last seen just now.',true])
    storySave()
-   if(first)playCue('hollow')
+   if(first){
+    playCue('hollow')
+    if(live&&actor===1)privateLineTail()
+    if(live&&actor===0)send({privateTail:s.beat})
+   }
    else if(!s.untimed)breakIn('lineEcho')
    return
   }
@@ -171,7 +182,7 @@ callBox.onclick=e=>{
  else operateLine(0,k,s.beat,s.line.phase)
 }
 window.addEventListener('keydown',e=>{
- if(callBox.hidden||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return
+ if(e.key==='Escape'||callBox.hidden||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return
  if(e.key==='Tab'){
   const buttons=[...callBox.querySelectorAll('button:enabled')]
   const i=buttons.indexOf(document.activeElement)
@@ -189,8 +200,9 @@ function drawLineClock(left){
  if(clock)clock.textContent=Math.max(0,Math.ceil(left/1000))+' s'
 }
 setInterval(()=>{
+ if(onBreak())return
  if(!s.line||callBox.hidden||s.line.failed||s.untimed)return
- const left=lineUntil-performance.now()
+ const left=lineUntil-gameNow()
  drawLineClock(left)
  if(left<5200&&!linePulse){linePulse=1;foley('approach');callBox.querySelector('.handset')?.classList.add('listening')}
  if(me||left>0)return
@@ -203,7 +215,7 @@ const stranger=document.createElement('div')
 stranger.id='otherPointer'
 stranger.setAttribute('aria-hidden','true')
 document.body.append(stranger)
-let nextWhisper=performance.now()+37000,lastWhisper='',silentBeat='',enteredAt=0,shadowToken=0
+let nextWhisper=gameNow()+37000,lastWhisper='',silentBeat='',enteredAt=0,shadowToken=0
 function safeWhisper(){
  return s.long&&playing&&!!s.app&&!s.ending&&!s.line&&!draft&&!hunt&&!hall&&!joint()&&!document.hidden&&(live||status==='Local')&&
  !document.querySelector('#rupture,#strike,#flash:not([hidden]),dialog[open],.focusCheck,.payroll,#cups,.memoryTest')&&s.app===storyPage().app
@@ -224,7 +236,7 @@ function otherPointer(cue){
  stranger.hidden=false
  go(left<0?-118:innerWidth+7,innerHeight*.61)
  function after(ms,fn){
-  setTimeout(()=>{
+  schedule(()=>{
    if(token!==shadowToken)return
    if(!safeWhisper()||cue.beat!==s.beat){stranger.hidden=true;return}
    fn()
@@ -237,13 +249,14 @@ function otherPointer(cue){
  after(3650,()=>{stranger.hidden=true;if(cue.kind)foley('hollow')})
 }
 setInterval(()=>{
+ if(onBreak())return
  if(!s.long||!playing)return
  if(silentBeat!==s.beat){
-  silentBeat=s.beat;enteredAt=performance.now()
+  silentBeat=s.beat;enteredAt=gameNow()
   stranger.hidden=true
  }
  if(me||!safeWhisper()||lastWhisper===s.beat)return
- const now=performance.now(),n=chapterFor(s).n
+ const now=gameNow(),n=chapterFor(s).n
  if(n<2||n===6||n===10||now<nextWhisper||now-enteredAt<6900||now<quietUntil)return
  nextWhisper=now+(s.flags.copies?115000:185000)+roll(80000)
  lastWhisper=s.beat
@@ -251,3 +264,11 @@ setInterval(()=>{
  if(n>2&&roll(3)===0){playCue(pick(['count','approach','hollow']));return}
  otherPointer(cue);send({shadow:cue})
 },810)
+
+// Only the person who sent the last number hears the connection linger.
+function privateLineTail(){
+ const beat=s.beat
+ schedule(()=>{
+  if(s.beat===beat&&live&&!onBreak()&&!s.ending&&!comfort.calm&&!hunt&&!hall&&!s.line&&!draft)foley('hush')
+ },1970)
+}

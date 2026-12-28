@@ -18,7 +18,12 @@ $('#sound').onclick=()=>{
  const Engine=window.AudioContext||window.webkitAudioContext
  try{audio??=new Engine()}catch{$('#sound').textContent='Audio unavailable';return}
  enabled=!enabled
- if(enabled){audio.resume();tone(440);tone(660,.6,.1)}else {silenceFoley();audio.suspend()}
+ if(enabled){
+  if(window.sessionSync&&onBreak()){
+   audio.resume().then(()=>{if(onBreak()||!enabled)return audio.suspend()}).catch(()=>{})
+   window.sessionSync.chime()
+  }else{audio.resume();tone(440);tone(660,.6,.1)}
+ }else {silenceFoley();audio.suspend()}
  $('#sound').textContent=enabled?'Sound on':'Sound off'
 }
 
@@ -47,11 +52,11 @@ function fx(id){
  if(id==='visitor'){
   box.classList.add('guest')
   foley('intake')
-  playTake(box,guestFrames,11,'bite',active,()=>{box.replaceChildren();setTimeout(clear,105)})
-  setTimeout(clear,1450)
+  playTake(box,guestFrames,11,'bite',active,()=>{box.replaceChildren();schedule(clear,105)})
+  schedule(clear,1450)
  }else{
   box.classList.remove('guest')
-  box.innerHTML=scene(3);noise(.55,.26);tone(99,.7,0,.18);setTimeout(clear,460)
+  box.innerHTML=scene(3);foley('hit');schedule(clear,460)
  }
  function clear(){
   if(!active())return
@@ -64,10 +69,15 @@ const hash=new URLSearchParams(location.hash.slice(1))
 const clean=s=>String(s||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)
 let names=[clean(hash.get('a'))||'Player 1',clean(hash.get('b'))||'Player 2']
 const room=hash.get('join'),me=room?1:0
-window.addEventListener('hashchange',()=>{
+function changedRoom(){
  const incoming=new URLSearchParams(location.hash.slice(1)).get('join')
- if(me&&!live&&incoming&&incoming!==room)location.reload()
-})
+ if(incoming&&incoming!==room&&(!playing||!live)){
+  location.reload()
+  return true
+ }
+ return false
+}
+window.addEventListener('hashchange',changedRoom)
 let peer,conn,live=false,playing=false,invite='',status='',ink=[],timer,mark,attempt=0
 const fresh=()=>({...newTasks(),level:0,app:'Messages',owner:0,photo:0,entry:'',error:'',hint:0,big:false,x:0,y:0,scroll:0,ending:'',heard:false,seen:false,lights:327})
 let s=fresh()
@@ -79,12 +89,14 @@ function lobby(message=''){
  tools.style.display='none';dock.hidden=true;dock.style.display='none'
  $('#clock').innerHTML='<div>Friday, October 13</div>2:17'
  main.innerHTML=`<article class="glass"><div class="bar">◈ &nbsp; Stillwater &nbsp; / &nbsp; Guest access</div><section>
- <h1>After Hours</h1><p>One night. Two desktops. Somebody else has a copy of your conversation.</p>
+ <h1>Stillwater</h1><p>One night. Two desktops. Somebody else has a copy of your conversation.</p>
  ${me?'':`<select id="mode" aria-label="Game mode"><option value="long">The Long Night · 45–60 min</option><option value="story">Original short story</option><option value="classic">Survival · Puzzle mode</option></select><div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
- <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host for two','host','primary')+button('Play locally','solo')}
+ <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host online','host','primary')+button('Share one device','solo')}
  ${me?'':'<label id="resumeBox" hidden></label>'}</div>
- <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
+ <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Voice call optional. Sound starts off.</small></section></article>`
  window.resumeLabel?.()
+ window.mountKeepsakes?.()
+ window.mountWelcome?.()
 }
 // Keep each WebRTC message small enough for tablet data channels.
 // PeerJS limits a JSON packet to 16,300 encoded bytes. Allow for
@@ -187,26 +199,47 @@ function start(){
  playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render();if(!me&&status==='Local')resumeOutbox()
 }
 function network(){
+ if(live||conn)return
  const n=++attempt
  peer?.destroy()
  conn=null;chunks=[];invite=''
- if(typeof Peer==='undefined'){status='Network unavailable';return toolbar()}
  status='Connecting…'
- peer=new Peer()
- let p=peer
- const fail=()=>{
+ window.connectionUI?.begin()
+ const fail=error=>{
  if(n!==attempt||live||status==='Offline')return
  clearTimeout(timer);invite=''
- status='Offline';if(me&&!playing)lobby('Could not connect. Check that the host is online and try again.')
+ status='Offline'
+ const message=window.connectionUI?.failed(error)
+ if(me&&!playing)lobby(message||'Could not connect. Check the host is online and try again.')
  else toolbar()
  }
+ try{peer=new Peer()}catch(error){return fail(error)}
+ const p=peer
  clearTimeout(timer);timer=setTimeout(fail,18000)
  // A signaling outage does not end an established data channel.
  // Without a signaling connection the old invite cannot accept a guest.
- p.on('error',()=>{if(me||!p.open)fail()})
- p.on('disconnected',fail)
+ let restoreTimer,roomId,restores=0
+ function restoreRoom(error){
+  if(n!==attempt||p.open||restoreTimer)return
+  if(me||!roomId||p.destroyed||!p.disconnected||restores>=3)return fail(error)
+  // Recover the host's signaling seat without replacing the active data channel.
+  restoreTimer=setTimeout(()=>{
+   restoreTimer=null
+   if(n!==attempt||p.open||p.destroyed)return
+   try{p.reconnect()}catch{fail(error);return}
+   restoreTimer=setTimeout(()=>{
+    restoreTimer=null
+    if(n===attempt&&!p.open)restoreRoom()
+   },6500)
+  },[750,1800,3500][restores++])
+ }
+ p.on('error',error=>{if(me)fail(error);else if(!p.open)restoreRoom(error)})
+ p.on('disconnected',restoreRoom)
  p.on('open',id=>{
- if(n!==attempt)return
+ if(n!==attempt||status==='Offline'&&!roomId)return
+ clearTimeout(restoreTimer);restoreTimer=null;restores=0
+ roomId=id
+ if(live)return
  if(me){attach(p.connect(room,{reliable:true,serialization:'json'}));return}
  clearTimeout(timer)
  invite=location.href.split('#')[0]+'#'+new URLSearchParams({join:id,a:names[0],b:names[1]})
@@ -224,13 +257,14 @@ function network(){
   },15000)
  })
  c.on('open',()=>{
- if(n!==attempt||live)return c.close()
+ if(n!==attempt||live||status==='Offline')return c.close()
  clearTimeout(timer);resetStoryWire();conn=c;live=true;status='Online'
  if(me)firstStateTimer=setTimeout(()=>{if(c===conn)c.close()},15000)
  if(!me){
- if(s.story&&!s.ending){recoverStory();s.owner=storyPage().who;render()}
+ if(s.story){if(!s.ending){recoverStory();s.owner=storyPage().who}render()}
  send({state:s,names,ink});publishHunt();toolbar();tone(550);resumeOutbox()
  }
+ window.sessionSync?.joined()
  })
  c.on('data',m=>{
  if(c!==conn||!live||!m)return
@@ -244,6 +278,7 @@ function network(){
  chunks=[]
  }
  if((m.storyRev!==undefined||m.storyAck!==undefined)&&!receiveStory(m))return
+ if(window.sessionSync?.receive(m))return
  if(me&&'intrusion' in m){displayDraft(m.intrusion);return}
  if(!me&&m.lineAct){operateLine(1,m.lineAct,m.beat,m.phase);return}
  if(!me&&draft&&m.allowDraft===draft.id&&draft.who===1){settleDraft(false);return}
@@ -252,9 +287,10 @@ function network(){
  if(window.mugPacket?.(m)||window.focusPacket?.(m)||window.cardsPacket?.(m))return
  if(m.beat===s.beat&&Number.isFinite(m.scrubTo)&&s.owner!==me){scrub(m.scrubTo);return}
  if(me&&m.shadow){otherPointer(m.shadow);return}
+ if(me&&m.privateTail&&m.privateTail===s.beat){privateLineTail();return}
  if(me&&m.cue){foley(m.cue);return}
  if(me&&m.fracture){fracture(m.fracture);return}
- if(me&&m.state){clearTimeout(firstStateTimer);if(!playing||m.state.beat!==s.beat||m.state.ending!==s.ending)clearVote();names=m.names.map(clean)
+ if(me&&m.state){clearTimeout(firstStateTimer);window.connectionUI?.synced();if(!playing||m.state.beat!==s.beat||m.state.ending!==s.ending)clearVote();names=m.names.map(clean)
  // Keep saved or transmitted story lines as plain text inside the markup.
  s=JSON.parse(JSON.stringify(m.state).replaceAll('<','&lt;').replaceAll('>','&gt;'))
  for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
@@ -264,7 +300,7 @@ function network(){
  if(me&&'danger' in m)return receiveHunt(m)
  if(me&&'heat' in m){heat=m.heat;showHunt()}
  if(me&&Number.isInteger(m.glitch)&&!hunt)flicker(m.glitch)
- if(me&&m.hands&&hunt?.id===m.id){hunt.hands=m.hands;hunt.held=m.hands.every(Boolean)?performance.now():0}
+ if(me&&m.hands&&hunt?.id===m.id){hunt.hands=m.hands;hunt.held=m.hands.every(Boolean)?gameNow():0}
  if(!me&&m.defense)return defend(1,m.defense,m.id)
  if(Number.isFinite(m.needle)&&s.owner!==me)remoteNeedle=m.needle
  if(!me&&m.act&&!['storyRestart','storyNew','confirmNew'].includes(m.act)&&s.owner===1&&(!s.story||m.beat===s.beat))action(m.act,m.value)
@@ -282,15 +318,18 @@ function network(){
  resetStoryWire();conn=null;chunks=[];live=false
  status=me||!p.open?'Offline':'Waiting'
  if(!p.open)invite=''
+ if(changedRoom())return
+ window.connectionUI?.lost()
  if(me&&!playing)return lobby('The connection closed. Check the host is online and try again.')
  dropDraft();clearVote();clearCamera();hunt=null;heat=0;showHunt();s.owner=0;render()
+ window.sessionSync?.offline()
  })
  c.on('error',fail)
  }
 }
 // Resume only audio the player explicitly enabled before switching apps.
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&enabled&&audio&&audio.state!=='running')audio.resume().catch(()=>{})
+ if(!onBreak()&&!document.hidden&&enabled&&audio&&audio.state!=='running')audio.resume().catch(()=>{})
 })
 function toolbar(){
  const guard=hall&&live?names[hall.latched?1-hall.watch:hall.watch]+(hall.latched?' cuts the feed':' acts first'):''
@@ -300,8 +339,24 @@ function toolbar(){
  (live?(!both&&!hall&&s.beat!=='borrowed'&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
  inkTools()
+ window.connectionUI?.update()
+ window.sessionSync?.update()
 }
-function sync(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch{};send({state:s,names,ink});render()}
+function saveSession(key){
+ s.savedAt=Date.now()
+ delete s.saveFailed
+ try{localStorage.setItem(key,JSON.stringify(s))}
+ catch{delete s.savedAt;s.saveFailed=true}
+}
+window.saveLabel=()=>{
+ if(s.browsing)return 'Chapter preview · Your first new choice replaces later alternate chapters.'
+ if(s.saveFailed)return 'Save failed. Keep this game open. Check browser storage on the host.'
+ if(s.bookFailed)return 'The host could not save chapter bookmarks.'
+ if(!s.savedAt)return s.route?.length||s.ending?'Loaded from the host’s save':'Progress saves after your first move.'
+ return (live?'Saved on host · ':'Saved · ')+new Date(s.savedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+}
+let warned=false
+function sync(){s.pair=[...names];saveSession(saveKey);send({state:s,names,ink});render()}
 function effect(id){fx(id);send({fx:id})}
 lobby()
 
@@ -361,6 +416,12 @@ function content(){
 
 let previousApp=''
 function render(){
+ if(!warned&&(s.saveFailed||s.bookFailed)){
+  warned=true
+  screenNotice.textContent=window.saveLabel()
+  screenNotice.hidden=false
+  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>screenNotice.hidden=true,7800)
+ }
  prepareArt(s);paintLine();window.besideYou?.()
  showHunt()
  mark=null
@@ -394,29 +455,33 @@ function render(){
  window.mountLayout?.()
  window.mountGallery?.()
  window.mountGuide?.()
+ window.mountJournal?.()
+ window.mountKeepsakes?.()
+ window.mountTarget?.()
  window.focusStoryStep?.()
  if($('#entry'))$('#entry').oninput=e=>{edit(e.target.value);send({edit:s.entry})}
 }
 function position(x,y){
  s.x=Math.max(-.45,Math.min(.45,+x||0));s.y=Math.max(-.45,Math.min(.45,+y||0))
  let el=$('article');if(!el)return
- el.style.transform='';let r=el.getBoundingClientRect()
- el.style.transform=`translate(${Math.min(innerWidth-r.right,Math.max(-r.left,s.x*innerWidth))}px,${Math.min(innerHeight-r.bottom,Math.max(95-r.top,s.y*innerHeight))}px)`
+ el.style.transform='';let r=el.getBoundingClientRect(),area=main.getBoundingClientRect()
+ el.style.transform=`translate(${Math.min(innerWidth-r.right,Math.max(-r.left,s.x*innerWidth))}px,${Math.max(area.top-r.top,Math.min(area.bottom-r.bottom,s.y*innerHeight))}px)`
 }
 window.onresize=()=>position(s.x,s.y)
 function scrollToPart(v){s.scroll=v;let el=$('section');if(el)el.scrollTop=v*(el.scrollHeight-el.clientHeight)}
 function edit(v){s.entry=String(v).replace(/[^a-z0-9]/gi,'').slice(0,8);if($('#entry'))$('#entry').value=s.entry}
 function openApp(k){s.app=k;s.x=s.y=s.scroll=0;s.error='';ink=[]}
 function next(){
- s.level++;if(s.level===1)quiet=performance.now()+7000;s.entry='';s.hint=0;openApp('Messages')
+ s.level++;if(s.level===1)quiet=gameNow()+7000;s.entry='';s.hint=0;openApp('Messages')
  effect(s.level===3?'knock':'ping')
  if(live)s.owner=1-s.owner
  if(s.level===3||s.level===6){
  const target=s.level
- setTimeout(()=>{if(s.level>=target&&!hunt&&!s.ending&&performance.now()>quiet&&!hall&&!breachAt)startHunt()},3400)
+ schedule(()=>{if(s.level>=target&&!hunt&&!s.ending&&gameNow()>quiet&&!hall&&!breachAt)startHunt()},3400)
  }
 }
 function action(a,v){
+ if(onBreak())return
  if(s.line||hunt||typeof a!=='string')return
  if(hall&&['keep','leave'].includes(a))return
  if(draft){if(queuedReply===null&&/^reply[0-2]$/.test(a))queuedReply=+a.at(-1);return}
@@ -443,7 +508,7 @@ function action(a,v){
  else if(/^photo[0-5]$/.test(a)){
   let i=+a.at(-1);if(i>3&&s.level<i-1)return
   s.photo=i;openApp('Photos')
-  if(i===5&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&!hall&&!s.ending)effect('visitor')},1250)}
+  if(i===5&&!s.seen){s.seen=true;schedule(()=>{if(!hunt&&!hall&&!s.ending)effect('visitor')},1250)}
  }
  else if(a==='tag'&&s.level===3&&s.photo===4){
   if(v){next();if(!hall)effect('face')}else s.error='No movement here. Try the doorway.'
@@ -464,6 +529,7 @@ function action(a,v){
 }
 function effectPitch(i){effect('note'+i)}
 function request(a,v){
+ if(onBreak())return
  if(!playing||s.owner!==me||hunt||s.line)return
  if(draft&&/^reply[0-2]$/.test(a)){
  const pane=$('.storyActions')
@@ -473,9 +539,13 @@ function request(a,v){
 }
 document.onclick=async e=>{
  const a=e.target.closest('[data-act]')?.dataset.act
- if(a==='host'||a==='solo'){status=a==='solo'?'Local':'Connecting…';start();if(a==='host')network();return}
+ if(a==='host'||a==='solo'){
+ const resume=$('#resume')
+ if(resume&&!resume.checked&&!confirm('Start over in this mode? Your first move will replace the previous save and its chapter bookmarks.'))return
+ status=a==='solo'?'Local':'Connecting…';start();if(a==='host')network();return}
  if(a==='join'){if(status==='Connecting…'||live)return;$('#feedback').textContent='Connecting…';network();return}
- if(a==='retry'){network();toolbar();return}
+ if(a==='retry'){if(status==='Offline'&&!changedRoom())network();return}
+ if(window.connectionUI&&(a==='invite'||a==='copyInvite'))return window.connectionUI.inviteFriend(a==='invite')
  if(a==='invite'){try{await navigator.clipboard.writeText(invite);e.target.textContent='Copied!'}catch{prompt('Copy this link',invite)}return}
  if(a==='clear'){ink=[];paint();send({clear:true});return}
  if(a&&(a==='erase'||/^digit[0-9]$/.test(a))&&s.owner===me&&!hunt&&$('#entry')){
@@ -488,8 +558,12 @@ document.onclick=async e=>{
  }
 }
 $('#help').onclick=()=>request('Help')
+window.addEventListener('resize',()=>{
+ if(playing&&s.app)requestAnimationFrame(()=>position(s.x,s.y))
+})
 document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='entry')request('unlock');if(e.key==='Escape')request('close')}
 setInterval(()=>{
+ if(onBreak())return
  if(!enabled||!playing||s.long||s.ending||hall||breachAt||$('#strike'))return
  const pitch=[98,110,82,55,49,46,41][s.level]
  tone(pitch,5,0,.018);tone(pitch*1.505,4,.35,.012)

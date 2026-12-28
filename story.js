@@ -38,7 +38,7 @@ function scriptFor(g){
  key:note(1,'Back of the key tag','A phone number is scratched out. Beneath it, in fresh blue ink, somebody has written your first name twice.',['Trace the scratched number','owner'],['Put the key away','safe']),
  basement:photo(1,'19:19 · Through the glass','The screen in the photograph shows the photo you just opened. There’s another window behind it.',6,['Read the window title','owner'],['Back away from the glass','safe']),
  owner:disk(1,'Account · M. Vale','Permanent guest. Check-in 13 October 1998. Last activity just now. The only shared file is named HOW TO TELL US APART.',['Share the file','safe','know=yes']),
- safe:say(1,[f.know?'the file says it learns by reading our messages. let’s pick a code phrase':'if something texts as me, ask for a code phrase. pick one','word'],['i don’t trust this chat. give me a phrase only we’d say','word']),
+ safe:say(1,[f.know?'it learns by reading this. give it a phrase. if it says it back we’ll know':'if something texts as me, ask for a code phrase. pick one','word'],['i don’t trust this chat. give me a phrase only we’d say','word']),
  word:say(0,['paper moon. like the sticker on your bag','remember','word=paper moon'],['two sugars. you always steal mine','remember','word=two sugars'],['last ferry. don’t type it back','remember','word=last ferry']),
  remember:say(1,['got it. i won’t write it down','future','promise=quiet'],['i’m saving it in a private note in case this crashes','private','promise=note']),
  private:note(1,'On this device only','If I forget who I am, ask me for “'+code+'”.',['Save locally','future']),
@@ -50,7 +50,7 @@ function scriptFor(g){
  voice:tape(0,'Call transcript · 00:11','A voice identical to '+b+' whispers “I’m going to type something. Don’t believe it.” A chair scrapes across the floor.',['Send the transcript','warning']),
  warning:say(1,[f.saw==='shared'?'that picture just moved in the chat':'did you just send me our phrase?','challenge','fear=yes'],['there’s another cursor in here. it keeps copying me','challenge','fear=no']),
  challenge:say(0,['prove it’s you. what did we agree on?','proof','ask=yes'],['don’t say the phrase. tell me where we were standing','proof','ask=no']),
- proof:say(1,[f.ask==='yes'?code+'. now tell me what’s going on':dock?'on the pier. you almost dropped the camera':'by the shed. you kept trying the handle','double','proof=honest'],['i refuse to answer that in here','double','proof=silent']),
+ proof:say(1,[f.ask==='yes'?code+'. now tell me what’s going on':dock?'on the pier. you almost dropped the camera':'by the shed. you kept trying the handle','double','proof=honest'],['i can picture the face you’re making. still not saying it in here','double','proof=silent']),
  double:say(0,['i got two replies. yours and one from inside the house','trust','belief=friend'],['which one of you just sent me a picture of my chair?','trust','belief=doubt']),
  trust:say(1,['let me take over. i can see a camera in the corner','hallway','plan=look'],['stop typing. there’s a door opening behind the chat','hallway','plan=hide']),
  hallway:disk(1,'Camera permission · Hall 03','The rental account still has one active feed. Whoever is watching must lock the door. The other player must cut the feed. If you’re alone, do both.',['Connect to Hall 03','guard']),
@@ -120,7 +120,7 @@ function storyPage(){return pageFor(s)}
 function storySave(){
  s.pair=[...names]
  if(typeof bookmarkNight==="function")bookmarkNight()
- try{localStorage.setItem(s.long?'stillwater-long':'stillwater-story',JSON.stringify(s))}catch{}
+ if(!s.browsing&&(s.route.length||s.ending||s.revisit))saveSession(s.long?'stillwater-long':'stillwater-story')
  send({state:s,names,ink});render()
 }
 function storyAdvance(index){
@@ -133,7 +133,7 @@ function storyAdvance(index){
  const next=through(s,destination)
  recordChoice(step,index,next)
  const from=s.beat
- const speaker=step.who
+ const speaker=live&&step.app!=='Messages'?s.owner:step.who
  if(step.app==='Messages'){
  s.log.push([speaker,line])
  }else{
@@ -224,12 +224,12 @@ function conversation(){
    ['stolen','challenge'].includes(s.beat)&&(!live||me===(s.responses.sink||0))){
   log.push([me,'if you can still read this, don’t tell '+names[1-me]+'. i’m on their side of the glass now.'])
  }
- return `<div class="conversation">${s.log.length>3?button(s.history?'Latest messages':'Earlier messages','history','history'):''}${log.length?log.map(([n,line,link])=>`<div class="bubble ${n===(live?me:0)?'mine':''} ${link?'attachment':''}"><small>${names[n]||'Mara · Guest'}</small><br>${line}</div>`).join(''):'<p>Last seen at the lake · 6 hours ago</p>'}</div>`
+ return `<div class="conversation">${s.log.length>3?button(s.history?'Latest messages':'Earlier messages','history','history'):''}${log.length?log.map(([n,line,link])=>`<div class="bubble ${n===(live?me:0)?'mine':''} ${link?'attachment':''}"><small>${n===2&&link?'Shared desktop':names[n]||'Mara · Guest'}</small><br>${line}</div>`).join(''):'<p>Last seen at the lake · 6 hours ago</p>'}</div>`
 }
 function storyView(){
  if(s.ending){
  if(s.app==='New story')return '<h2>Start a new story?</h2><p>This replaces the saved ending, texts and chapter bookmarks on the host’s device.</p>'+(me?'<p>Waiting for the host.</p>':button('Keep this ending','cancelNew')+' '+button('Start over','confirmNew'))
- if(s.app==='Messages')return button('Back to ending','transcript')+s.log.map(([n,line])=>`<div class="bubble"><small>${names[n]||'Mara'}</small><br>${line}</div>`).join('')
+ if(s.app==='Messages')return button('Back to ending','transcript')+s.log.map(([n,line,link])=>`<div class="bubble"><small>${n===2&&link?'Shared desktop':names[n]||'Mara · Guest'}</small><br>${line}</div>`).join('')
  const [title,pic,body]=endings[s.ending]
  return attachment(pic)+`<small>DAYBREAK · ENDING ${Object.keys(endings).slice(2).concat(['passage','double']).indexOf(s.ending)+1} / ${s.long?8:6}</small><h2>${title}</h2><p>${body}</p>`+button('Read your texts','transcript')+(me?'':' '+button('New story','storyNew'))+(typeof chapterMenu==='function'?chapterMenu():'')
  }
@@ -256,6 +256,7 @@ function storyView(){
  if(hall)return html+'<p>Use the Hall 03 window.</p>'
  const role=step.app==='Messages'?step.who:(live?s.owner:step.who)
  const yourTurn=!live||role===me
+ if(!yourTurn&&s.beat==='chase')return html+'<div class="typing">Wait for '+names[role]+' to hide. Then hold together.</div>'
  if(!yourTurn&&step.app==='Messages')return html+'<div class="typing"><i></i><i></i><i></i> '+names[role]+' is typing…</div><div class="reserve" aria-hidden="true"></div>'
  return html+`<div class="actions storyActions"><small>${yourTurn?(step.app==='Messages'?'Send as ':'Choose as ')+names[role]:names[role]+(s.app==='Messages'?' is typing…':' is choosing…')}</small>${step.choices.map(([text],i)=>button(text,'reply'+i)).join('')}</div>`
 }

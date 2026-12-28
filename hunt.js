@@ -25,16 +25,16 @@ function clearDefenseFocus(){
  })
 }
 function publishHunt(){
- if(hunt)hunt.left=hunt.untimed?null:Math.max(0,deadline-performance.now())
+ if(hunt)hunt.left=hunt.untimed?null:Math.max(0,deadline-gameNow())
  send({danger:hunt,heat})
  showHunt()
 }
 function receiveHunt(m){
- hunt=m.danger;heat=m.heat;deadline=hunt?.untimed?Infinity:performance.now()+(hunt?.left||0)
+ hunt=m.danger;heat=m.heat;deadline=hunt?.untimed?Infinity:gameNow()+(hunt?.left||0)
  showHunt()
 }
 function showHunt(){
- trace.hidden=true
+ trace.hidden=!!(s.story||!playing||!s.level||s.ending||hunt||hall||!live&&status!=='Local')
  trace.textContent=heat>77?'● IN THE ROOM':heat>48?'◉ FOOTSTEPS':'◌ LISTENING'
  trace.style.setProperty('--heat',heat+'%')
  const wasOpen=!panel.hidden
@@ -77,7 +77,7 @@ function showHunt(){
  panel.innerHTML=`<div class="panic"><small>STILLWATER / CONNECTION HIJACKED</small><h1 id="defenseTitle">${title}</h1><p id="defenseGuide">${body}</p>${buttons}${note?`<p class="defenseNote" role="status">${note}</p>`:''}${h.dead?'':clock}</div>`
  panel.classList.toggle('missed',!!h.miss&&!h.dead)
  if(h.dead){panel.style.setProperty('--near',1);panel.classList.remove('urgent')}
- else drawDefense(performance.now())
+ else drawDefense(gameNow())
  const focus=panel.querySelector('[data-defense="'+previous+'"]:enabled')||panel.querySelector('button:enabled')||panel
  focus.setAttribute('aria-describedby','defenseTitle defenseGuide'+(h.mode===0&&!h.dead?' currentMark':''))
  if(h.mode===0&&!h.dead){
@@ -94,12 +94,12 @@ function startHunt(mode=pick([0,1,2].filter(i=>i!==lastMode)),caughtInHall=false
  for(let i=7;i>0;i--){let j=roll(i+1);[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
  hunt={id:++serial,mode,duration,step:0,first:roll(2),tiles,code:Array.from({length:5},()=>roll(4)),hands:[false,false],held:0}
  hunt.untimed=!!(s.long&&s.untimed)
- deadline=hunt.untimed?Infinity:performance.now()+duration
+ deadline=hunt.untimed?Infinity:gameNow()+duration
  if(!caughtInHall){effect('knock');publishHunt()}
 }
 function escapeHunt(){
  if(s.story){hunt=null;publishHunt();return storyMove(({powertrial:'powerout',sealtrial:'postbolt'})[s.beat]||'breathe')}
- s.escapes++;heat=0;quiet=performance.now()+13500;if(roll(3)===0)breachAt=performance.now()+2200
+ s.escapes++;heat=0;quiet=gameNow()+13500;if(roll(3)===0)breachAt=gameNow()+2200
  hunt=null;publishHunt();effect('ping');sync()
 }
 function caught(){
@@ -127,15 +127,16 @@ function defend(who,key,id){
  if(who===0&&key==='retry'){
  if(s.story){
  hunt=null;publishHunt()
- return storyMove(({powertrial:'circuit',sealtrial:'buttonwall',guard:'hallway'})[s.beat]||'chase')
+ recoverStory()
+ return storyMove(s.beat)
  }
  const {level,escapes,visits}=s
  s={...fresh(),level,escapes,visits,photo:level>=4?4:0}
- ink=[];hunt=null;heat=0;quiet=performance.now()+18000;publishHunt();sync()
+ ink=[];hunt=null;heat=0;quiet=gameNow()+18000;publishHunt();sync()
  }
  return
  }
- const now=performance.now()
+ const now=gameNow()
  if(resolveDefense(now))return
  if(h.mode===0&&/^[0-3]$/.test(key)&&(!live||who===(h.first+h.step)%2)){
  h.miss=+key!==h.code[h.step]
@@ -165,7 +166,7 @@ function setHold(down){
  if(hunt?.mode!==2||hunt.dead||down===localHold)return
  localHold=down
  defense(down?'hold':'release')
- if(hunt&&!hunt.dead)drawDefense(performance.now())
+ if(hunt&&!hunt.dead)drawDefense(gameNow())
 }
 panel.onclick=e=>{
  const k=e.target.closest('[data-defense]')?.dataset.defense
@@ -190,12 +191,13 @@ function flicker(type){
  ghost.className='glitch'+type
  ghost.innerHTML=[scene(2),'<b>Stillwater Drive</b><br>Unable to eject. Someone is using your files.',scene(3),'<b>'+names[1-s.owner]+' is typing…</b><br>don’t turn around',scene(2),'<b>↖</b><span>Guest 03</span>','<b>Stillwater OS / Recovery</b><br>Restoring a third user…<progress></progress>'][type]
  noise(.28,.055);tone(59,.8,0,.09)
- setTimeout(()=>{ghost.hidden=true},[1800,2900,260,2500,3300,3600,2650][type])
+ schedule(()=>{ghost.hidden=true},[1800,2900,260,2500,3300,3600,2650][type])
 }
 function stir(amount){
+ if(onBreak())return
  if(s.story)return
  if(me||!playing||!s.level||s.ending||hunt||hall||breachAt||(!live&&status!=='Local'))return
- const now=performance.now()
+ const now=gameNow()
  if(now<quiet)return
  heat=Math.min(100,heat+amount)
  if(heat>=100)return roll(3)===0||!s.visits?startCamera():startHunt()
@@ -228,8 +230,9 @@ function drawDefense(now){
  if(!hunt.untimed&&!comfort.calm&&now-(hunt.beat||0)>350+ratio*660){tone(72,.23,0,.105);tone(58,.22,.14,.07);hunt.beat=now}
 }
 setInterval(()=>{
+ if(onBreak())return
  if(!hunt||hunt.dead)return
- const now=performance.now()
+ const now=gameNow()
  if(!me&&resolveDefense(now))return
  drawDefense(now)
 },65)

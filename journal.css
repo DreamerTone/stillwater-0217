@@ -1,0 +1,60 @@
+/* Leave this local control above the shared ink layer on either display. */
+body main section #readSharedLog{
+ position:relative;z-index:2;pointer-events:auto;min-height:44px;
+ background:#164f68;color:#f5ffff;border:1px solid #86dfde
+}
+body main section #readSharedLog:hover{background:#196480}
+#sharedLog{
+ color:#eef7ff;font:inherit;background:#08172b;
+ width:min(626px,96vw);height:min(748px,92vh);height:min(748px,92dvh);
+ max-width:96vw;max-height:96dvh;border-radius:16px;
+ padding:0;border:1px solid #799ebf;box-shadow:0 18px 56px #020613a8;
+ overflow:hidden;overscroll-behavior:contain
+}
+#sharedLog[open]{display:flex;flex-direction:column}
+#sharedLog::backdrop{background:#020a1bba}
+#sharedLog .logTop,#sharedLog .logSearch{display:flex;align-items:center;gap:8px;padding:10px 17px}
+#sharedLog .logTop{background:#152e4c;padding-block:7px}
+#logTitle{font-size:20px;flex:1;margin:0}
+#sharedLog button,#sharedLog input{min-height:44px;padding:8px 12px;border:1px solid #557697;font-size:14px}
+#sharedLog button{background:#193756}
+#sharedLog button:hover:enabled{background:#25537b}
+#sharedLog .logTop button{background:#8ef3dc;color:#092f37;font-weight:bold}
+#sharedLog .logTop button:hover{background:#b4ffed}
+#sharedLog button:disabled{opacity:.6;cursor:default}
+#sharedLog input{flex:1;font-size:16px;background:#07172d;color-scheme:dark}
+#sharedLog output{font-size:13px;color:#baf4e5;font-variant-numeric:tabular-nums}
+#sharedLog .logSearch{border-bottom:1px solid #355272;background:#10243e}
+#sharedLog ol{
+ flex:1;min-height:0;margin:0;padding:16px 20px;overflow:auto;
+ list-style:none;overscroll-behavior:contain;scrollbar-color:#82b4c9 #132944
+}
+#sharedLog li{
+ width:fit-content;max-width:88%;padding:8px 13px;
+ border-radius:12px 12px 12px 3px;background:#213b58;
+ overflow-wrap:anywhere;white-space:pre-line;line-height:1.45
+}
+#sharedLog li+li{margin-top:9px}
+#sharedLog strong{display:block;font-size:13px;color:#bbf6eb}
+#sharedLog .self{margin-left:auto;background:#1459ac;border-radius:12px 12px 3px}
+#sharedLog .self strong{color:#e3f0ff}
+#sharedLog .guest{background:#362e48}
+#sharedLog .guest strong{color:#efd3fb}
+#sharedLog .activity,#sharedLog .notice,#sharedLog .decision{
+ font-size:14px;max-width:none;border-radius:0;background:transparent;color:#cadaee;
+ border-left:2px solid #54759b;padding:3px 12px
+}
+#sharedLog .decision{background:#0f3042;border-color:#78d8c9;padding-block:9px}
+#sharedLog .activity strong,#sharedLog .notice strong{color:#a6c6eb}
+#sharedLog :focus-visible{outline:2px solid #9cf9e4;outline-offset:1px}
+#sharedLog ol:focus-visible{outline-offset:-3px}
+#sharedLog [aria-current]{outline:2px solid #ffda83;outline-offset:2px}
+@media(max-width:555px){
+ #sharedLog .logSearch{flex-wrap:wrap;padding:7px 12px;gap:5px}
+ #sharedLog input{flex-basis:100%}
+ #sharedLog output{margin-right:auto}
+ #sharedLog ol{padding:12px}
+}
+@media(max-height:420px){
+ #sharedLog .logTop,#sharedLog .logSearch{padding-block:3px}
+}

@@ -7,7 +7,7 @@ try{
 }catch{}
 const inkWatching=()=>live && s.owner!==me && !!s.app && !joint()
 function inkTools(){
- const watching=inkWatching()
+ const watching=inkWatching()&&!(window.atTimecards?.()&&!canLeaveCards())
  document.body.classList.toggle('ink-reading',watching && inkMode==='Scroll')
  document.body.classList.toggle('ink-pencil',watching && inkMode==='Pencil')
  if(!watching || tools.querySelector('.inkModes'))return
@@ -60,6 +60,8 @@ function mountInk(){
  if(!pane||!canvas)return
  inkObserver?.observe(canvas)
  inkObserver?.observe(pane)
+ for(const el of inkTextBlocks(pane))inkObserver?.observe(el)
+ pane.addEventListener('animationend',queueInkPaint)
  pane.addEventListener('scroll',queueInkPaint,{passive:true})
  queueInkPaint()
  if(!inkWatching())return
@@ -77,9 +79,22 @@ function mountInk(){
 }
 window.addEventListener('resize',()=>{mark=null;queueInkPaint()})
 
-// Legacy [x,y,u,v] strokes are normalized to the full window. A fifth
-// field identifies a picture in this page's document order. Both layers
-// of a comparison slider share one coordinate space.
+// Only shared reading material is eligible. The conversation can append
+// an unsent line on one device beyond the end of the shared log.
+function inkTextBlocks(pane){
+ const bubbles=pane.querySelectorAll(':scope > .conversation > .bubble')
+ if(bubbles.length)return Array.from(bubbles).slice(0,s.history?s.log.length:Math.min(4,s.log.length))
+ return pane.querySelectorAll(':scope > :is(.bubble,.sheet,.preview,.storyText,h2)')
+}
+function inkTextStamp(el){
+ // A changed caption must not inherit ink from the previous wording.
+ const text=el.textContent
+ let value=0
+ for(let i=0;i<text.length;i++)value=(Math.imul(value,31)+text.charCodeAt(i))|0
+ return value
+}
+// Window strokes use four numbers. Photos append a nonnegative index.
+// Text adds a negative block number and a stamp, never the text itself.
 function inkLayout(){
  const canvas=main.querySelector('canvas'), pane=main.querySelector('section')
  if(!canvas||!pane)return
@@ -88,17 +103,41 @@ function inkLayout(){
  const photos=Array.from(pane.querySelectorAll('.scrubber,.scene,img'))
   .filter(el=>!el.parentElement.closest('.scrubber,.scene'))
   .map(el=>el.getBoundingClientRect())
- return {canvas,win,clip,photos}
+ const blocks=inkTextBlocks(pane),rects=new Map()
+ const offset=s.app==='Messages'&&s.story&&!s.history&&!s.ending?Math.max(0,s.log.length-4):0
+ function block(id){
+  if(!rects.has(id)){
+   const el=blocks[-id-1-offset]
+   if(!el)return
+   const rect=el.getBoundingClientRect()
+   rects.set(id,{rect,stamp:inkTextStamp(el)})
+  }
+  return rects.get(id)
+ }
+ function textAt(inside){
+  for(let i=0;i<blocks.length;i++){
+   const id=-1-offset-i,{rect,stamp}=block(id)
+   if(rect.width&&rect.height&&inside(rect))return [id,stamp]
+  }
+ }
+ function area(id,stamp){
+  if(id===undefined)return win
+  if(id>=0)return photos[id]
+  const target=block(id)
+  if(target?.stamp===stamp)return target.rect
+ }
+ return {canvas,win,clip,photos,textAt,area}
 }
 function validInk(seg){
- return Array.isArray(seg) && (seg.length===4 || seg.length===5 &&
-  Number.isInteger(seg[4]) && seg[4]>=0) && seg.every(Number.isFinite)
+ return Array.isArray(seg) && (seg.length===4 ||
+  seg.length===5 && Number.isInteger(seg[4]) && seg[4]>=0 ||
+  seg.length===6 && Number.isInteger(seg[4]) && seg[4]<0 && Number.isInteger(seg[5])) && seg.every(Number.isFinite)
 }
 function line(seg,layout=inkLayout()){
  if(!layout||!validInk(seg))return
- const {canvas,win,clip,photos}=layout
- const [x,y,u,v,id]=seg, area=id===undefined?win:photos[id]
- if(!area || area.bottom<clip.top || area.top>clip.bottom)return
+ const {canvas,win,clip}=layout
+ const [x,y,u,v,id,stamp]=seg,area=layout.area(id,stamp)
+ if(!area||!area.width||!area.height||area.bottom<clip.top||area.top>clip.bottom)return
  const ctx=canvas.getContext('2d')
  const left=area.left-win.left,top=area.top-win.top
  ctx.save()
@@ -109,7 +148,8 @@ function line(seg,layout=inkLayout()){
   ctx.rect(clip.left-win.left,clip.top-win.top,clip.width,clip.height)
   ctx.clip()
   ctx.beginPath()
-  ctx.rect(left,top,area.width,area.height)
+  const pad=id<0?8:0
+  ctx.rect(left-pad,top-pad,area.width+2*pad,area.height+2*pad)
   ctx.clip()
  }
  const a=left+x*area.width/1000,b=top+y*area.height/1000
@@ -137,11 +177,11 @@ function paint(){
  const layout=inkLayout()
  if(layout)for(const seg of ink)line(seg,layout)
 }
-function draw(seg){
+function draw(seg,layout){
  if(!validInk(seg))return
  if(ink.length>=1100){ink.splice(0,400);paint()}
  ink.push(seg)
- line(seg)
+ line(seg,layout)
  window.focusMark?.(seg)
 }
 function inkPage(){return [s.beat||s.level,s.app,s.photo,!!s.history].join('|')}
@@ -156,16 +196,15 @@ function inkPoint(e,area){
 function extendInk(e,last){
  const layout=inkLayout()
  if(!layout)return
- const area=mark.photo<0?layout.win:layout.photos[mark.photo]
+ const area=layout.area(...mark.anchor)
  if(!area||!area.width||!area.height)return
  let pt=inkPoint(e,area)
  if(Math.hypot(pt[0]-mark.pt[0],pt[1]-mark.pt[1])<3){
   if(!last||mark.moved)return
   pt=mark.pt
  }
- const stroke=[...mark.pt,...pt]
- if(mark.photo>=0)stroke.push(mark.photo)
- draw(stroke)
+ const stroke=[...mark.pt,...pt,...mark.anchor]
+ draw(stroke,layout)
  send({stroke,inkPage:inkPage()})
  mark.pt=pt
  mark.moved=true
@@ -175,15 +214,18 @@ document.addEventListener('pointerdown',e=>{
  if(e.target.matches('main article canvas') && inkWatching() && inkMode!=='Scroll'){
   // The canvas sits above the scroll pane. Forward only finger drags to
   // the pane so the browser cannot take a vertical pen stroke for a pan.
-  if(inkMode==='Pencil' && e.pointerType!=='pen'){
-   if(e.pointerType!=='touch')return
+  if(inkMode==='Pencil' && e.pointerType==='touch'){
    mark={pane:main.querySelector('section'),lastY:e.clientY}
   }else{
    const layout=inkLayout()
    if(!layout)return
    const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
-   const photo=inside(layout.clip)?layout.photos.findIndex(inside):-1
-   mark={photo,pt:inkPoint(e,layout.photos[photo]||layout.win)}
+   let anchor=[]
+   if(inside(layout.clip)){
+    const photo=layout.photos.findIndex(inside)
+    anchor=photo>=0?[photo]:layout.textAt(inside)||[]
+   }
+   mark={anchor,pt:inkPoint(e,layout.area(...anchor))}
   }
  }else if(e.target.matches('main .bar')&&s.owner===me){
   mark={x:e.clientX/innerWidth-s.x,y:e.clientY/innerHeight-s.y}

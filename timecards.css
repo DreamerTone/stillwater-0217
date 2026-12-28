@@ -43,3 +43,7 @@ body.long main section .payroll button:focus-visible{outline:2px solid white;out
  .payFace{animation:cardInk .32s ease-out both}
  @keyframes cardInk{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 }
+
+/* Let either player mark their own card before opening the surface for ink. */
+body.watching.long main article:has(.payroll:not(.matched)) canvas{pointer-events:none}
+body.watching.long main article:has(.payroll:not(.matched)) section{pointer-events:auto;touch-action:pan-y}

@@ -190,7 +190,7 @@ cup 0P20 rain|Table 6 · Morning service|The waitress has turned both mugs so th
 right 1M|left hand. that’s how i hold my cup when i’m texting. you knew that, right?|i can picture everything on your side of the table except your face
 testfriend 0M|you kept folding up your straw wrapper. i was trying to get you to stop laughing long enough to breathe|you drew a face in the sugar with the back of your spoon. i only saw it when we got up
 ghostfriend 1M|{testfriend?i found that wrapper in my pocket when i got home. i still have it~it was supposed to be your face. sorry about the nose}|that’s what i remember too. i’ve typed that three times and it sounds like something the lake would say
-unshared 0V|An unsent message|{ghostfriend?Your friend’s last memory appears under the heading GOOD ENOUGH.~Three identical attempts at the same sentence have been saved.} A private draft appears on each desktop. Decide which question you would be most afraid to hear your friend ask. The answer stays hidden until both of you choose.|Would you know if I were gone?|Why did you leave me in the car?|Did you ever get home?
+unshared 0V|An unsent message|{draft_ghostfriend:sent?The offer to take you home disappears. For a second you both see who was typing in the back seat. ~}{ghostfriend?Your friend’s last memory appears under the heading GOOD ENOUGH.~Three identical attempts at the same sentence have been saved.} A private draft appears on each desktop. Decide which question you would be most afraid to hear your friend ask. The answer stays hidden until both of you choose.|Would you know if I were gone?|Why did you leave me in the car?|Did you ever get home?
 strange 1A stamp|Contact recovery · Suggested replacement|{unshared?You chose the same question. It sits between your names like a line neither of you can bring yourself to cross.~The two questions have been neatly filed under Things They Won’t Ask Me.} A new contact is offering to answer. It has been on your friends list since the day before you met.|Accept a single message>newfriend|See the old contact card>oldfriend
 newfriend 0N|From a friend of a friend|“I can tell you how it feels to sit next to them in a car. The bit of your arm that’s warm because their arm is right there. I can do that part so well now. Please let me try the drive home again.”|Keep the message>caragain|Block the sender>caragain
 oldfriend 0A|Contact card · No number|There are hundreds of versions of the same profile photograph. In each one the head is turned a little further toward the camera. The last one has no face. There is a small indentation in the middle of the skin where a thumb would go.|Restore the first version>caragain|Close the contact card>caragain
@@ -211,7 +211,9 @@ suspense 0A mimic|Delivery conflict · Pending|{kept?The new entries arrive one 
 beacon 1P35 bell|East Landing · One light left|The sky has begun to lift above the trees. Between the railing and the water there is just enough space to see the bow of a little boat. A figure in a heavy coat stands on the far bank, holding something out at arm’s length.|Look through the searchlight|Ask the office for binoculars
 linehome 0M|if we get a chance to bring somebody back can we agree on it first? no surprises|i’m losing the light here. can you make out what she’s holding?
 luggage 1L36 ripple|Last item ashore|{linehome?Two slips marked CONSENT are pinned to the handle.~The searchlight catches a bit of orange in her hands.} {buoy:0?It’s the life ring. Somebody has wrapped the rope around it very neatly, the way you’d return a borrowed cable.~It’s a life ring exactly like the one you left on the rail. The rope has been cut clean through.} There’s a clear plastic bag tied to the handle. Inside it are two return tickets.|Take the tickets|Leave the bag sealed
-oldest 0N|Ruth’s instructions · Written in the dark|“If you’ve come this far I expect you’re very tired. My sister never liked being on the water. She kept talking to stop herself being frightened. Whatever came back with me could talk for hours. It was the silences it couldn’t stand.”|Read the last paragraph|Look at the date
+owncopy 1M|there’s a ticket with my name on it. the other one’s blank. is it blank for you too?|hold yours up. i can see the back of it through my screen
+backs 0M|{owncopy?no. it’s got my name in your handwriting~move your thumb. there’s a date under it}|{owncopy?i’m folding mine in half. tell me if yours bends~ok i’m turning it over. don’t tell me what it says yet}
+oldest 0N|Ruth’s instructions · Written in the dark|{backs?The writing on the ticket runs straight onto a scrap of paper beneath it.~The paper folds itself along a crease under your fingers.} “If you’ve come this far I expect you’re very tired. My sister never liked being on the water. She kept talking to stop herself being frightened. Whatever came back with me could talk for hours. It was the silences it couldn’t stand.”|Read the last paragraph|Look at the date
 secondletter 1N|The reverse of the page|“We used to sit on the end of the pier and see who could keep quiet longest. She’d always get the giggles. Tonight I sat there till the sun came up. A little way out on the water I heard somebody trying very hard not to laugh.”|Keep the letter for Mara|Put it back in the bag
 silence 0M|would you sit there with me? even if we never saw anything at all?|can we try it? i’ll shut up for a bit. just look at the water with me
 quietlake 1P36 listen|Open channel · First light|{silence?The boards creak as a second person sits beside you.~A little red bar shows the length of your silence.} The last of the engine noise dies away. The water touches the boards with the sound of someone turning pages. Leave the channel open for a few seconds if you want to hear what comes after. You can close it whenever you like.|Leave the line open|Step away from the edge
@@ -220,7 +222,7 @@ waitlonger 0M|i’m glad you stayed. another minute?|give me half the bench. i�
 bench 1R still|End of the pier · Second minute|{waitlonger?Sixty seconds pass on the clip. At fifty nine a woman whispers, “I thought you’d go.”~The boards creak. A woman between you whispers, “I’ll move over.”} Then a giggle so small it barely moves the needle.|Let the operator hear>morningcall
 roomtone 0M|play the quiet bit before we sat down. is the sound there too?|you’re allowed to want it to be her. i do too
 innervoice 1R still|Open channel · Before sunrise|{roomtone?On the empty pier the same breath comes a second earlier each time the clip repeats.~“I wanted it too,” a voice says. You can hear the smile in it.} A second voice asks for the night clerk by name.|Connect the line>morningcall
-morningcall 0A phone|Return fare · Transfer pending|The old phone is ringing at the landing. A small speaker relays the operator. “One passenger can travel without a ticket if another passenger vouches for them. Do you know this woman? Can you tell me who you’re bringing home?”|Give Mara’s name>maraname|Ask to speak to Ruth>ruthname
+morningcall 0A phone|Return fare · Transfer pending|The old phone is ringing at the landing. {pickup?The woman from extension three picks up first. “I’m sorry, {b}. The office is closed.” You can hear her smiling. ~}A small speaker relays the operator. “One passenger can travel without a ticket if another passenger vouches for them. Do you know this woman? Can you tell me who you’re bringing home?”|Give Mara’s name>maraname|Ask to speak to Ruth>ruthname
 maraname 1R horn|Passenger declaration|The operator types each letter very slowly. “I already have a Mara Vale on the manifest.” Another voice whispers into the line. “Ask her what her sister used to do when she was nervous.” For a moment you can almost hear someone smiling.|Tell her about the giggles>pledge|Tell her about the blue ribbon>pledge
 ruthname 1R dial|Night clerk · Personal extension|An older woman picks up. “I don’t work there anymore. Did the roof come off again?” You explain about the light. When she answers she sounds much younger. “Before you bring her back, please ask if she wants to come.”|Ask the woman on the bank>pledge|Let Ruth speak to her>pledge
 pledge 0V|One return fare · Countersign|Decide separately whether to sign for the woman on the bank. Both signatures are required. Refusing keeps the boat tied up for now. Whatever you decide, you still have to get each other off this desktop.|Sign for her|Let the boat wait
@@ -324,7 +326,7 @@ function newEnd(g){
  if(f.copies>=2&&f.exit==='keep')return 'double'
  if(f.exit==='both'&&unanimous('pledge',0)&&unanimous('buoy',0)&&f.door!=='open')return 'passage'
  if(f.exit==='keep'&&unanimous('speakup',2)&&r.account===1)return 'double'
- if(f.exit==='both'&&f.door!=='open'&&f.signal==='bell'&&f.door==='shut'&&unanimous('pledge',1))return 'shore'
+ if(f.exit==='both'&&f.door!=='open'&&f.signal==='bell'&&f.door==='shut'&&!unanimous('pledge',0))return 'shore'
  return endingFor(f)
 }
 function photoPlate(n){
@@ -457,7 +459,7 @@ const outbox=document.createElement('aside')
 outbox.id='outbox';outbox.hidden=true;document.body.append(outbox)
 function dropDraft(){
  if(draft&&outbox.contains(document.activeElement))returnFromDraft=true
- clearTimeout(draftTimer);draft=null;queuedReply=null;outbox.hidden=true
+ unschedule(draftTimer);draft=null;queuedReply=null;outbox.hidden=true
  if(returnFromDraft)requestAnimationFrame(()=>{
   if(!returnFromDraft||draft)return
   returnFromDraft=false
@@ -491,7 +493,7 @@ function startDraft(key){
  if(!intrusions[key]||me||!playing||!s.long||s.flags['draft_'+key])return
  const item={id:key,who:1-s.owner}
  displayDraft(item);send({intrusion:item})
- if(!s.untimed)draftTimer=setTimeout(()=>settleDraft(false),8600)
+ if(!s.untimed)draftTimer=schedule(()=>settleDraft(false),8600)
 }
 function settleDraft(stopped){
  if(!draft||me)return

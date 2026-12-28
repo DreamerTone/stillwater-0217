@@ -23,8 +23,8 @@
    </details>
    <details><summary>Control, drawing and photos</summary>
     <p>The name at the top shows who controls the desktop. In shared apps, <b>Pass</b> gives your friend control. The glowing app returns you to the story.</p>
-    <p>While watching, choose <b>Draw</b> to tap a dot or drag a line with your finger, Pencil or mouse. Both see the marks. Choose <b>Scroll</b> to read independently.</p>
-    <p>For a frame check, the watcher reads the clue aloud. The other player drags the slider or taps <b>Step</b>. The watcher taps <b>Mark frame</b>, then the controller taps <b>Freeze</b>. Alone, do both.</p>
+    <p>While watching, choose <b>Draw</b> to tap a dot or drag a line with your finger, Pencil or mouse. Both see the marks. Choose <b>Scroll</b> to read independently. With <b>Pencil</b>, draw with the pen and scroll with a finger. This device remembers the setting.</p>
+    <p>For a frame check, the watcher reads the clue aloud. The other player drags the slider or taps <b>Step</b>. The watcher taps <b>Mark frame</b>, then the controller picks the detail you described and taps <b>Freeze</b>. Alone, do both.</p>
    </details>
    <details><summary>Sound and time limits</summary>
     <p>Tap <b>Sound off</b> on each device to turn sound on. Open <b>Access</b> for volume, captions, reduced scares or tap to hold.</p>
@@ -33,7 +33,8 @@
    </details>
    <details><summary>Saving and reconnecting</summary>
     <p>Progress saves automatically in the host’s browser if storage is available. To continue, the host opens the game in the same browser, selects the same mode and leaves <b>Resume</b> checked.</p>
-    <p>Enter the same names in order. Host again and send a fresh invite, or choose local play. If the host is still connected, try <b>Retry</b> first.</p>
+    <p>Check the names and chapter shown on your save. Host again and send a fresh invite, or choose local play. If the host is still connected, try <b>Retry</b> first.</p>
+    <button id="backToNight" data-revisit="11" hidden>Return to first ending and texts</button>
     <button id="guideRestart" hidden>Restart story…</button>
    </details>
   </div>`
@@ -54,7 +55,10 @@
    if(!live) return 'Tap a reply to send it as '+names[step.who]+'. Follow the name as you switch roles.'
    return watching ? names[s.owner]+' is choosing a text. You’ll see only the message they send.' : 'Only you see these replies. Tap one to send it to '+names[1-me]+'.'
   }
-  if(window.focusActive?.() && !canLeaveFocus()) return !live?'Slide or step to a frame, then mark and freeze it.':watching?'Read your clue aloud. Tap Mark frame when the picture matches.':'Slide or step while your friend guides you. Tap Freeze once they mark the frame.'
+  if(window.atTimecards?.()&&!canLeaveCards())return live?'Open your own card, then wait for '+names[1-me]+' to open theirs.':'Open both cards to compare them.'
+  if(s.beat==='borrowed')return 'Check the sent copy on '+names[0]+'’s screen, then choose the matching text as '+names[1]+'.'
+  if(window.cupsActive?.()&&!canLeaveMugs())return live?'Each person remembers the other’s mug. Share your clue, then choose your own.':'Read both memories and choose for each friend.'
+  if(window.focusActive?.() && !canLeaveFocus()) return !live?'Slide or step, mark the frame, choose the detail and freeze.':watching?'Read your clue aloud. Tap Mark frame when the picture matches.':'Slide or step while your friend guides you. When they mark a frame, choose the detail they described and tap Freeze.'
   if(watching) return names[s.owner]+' controls this window. Use Draw to point or Scroll to read. Ask them to tap Pass to swap.'
   return live?'You control the shared window. Choose an action or tap Pass to let your friend decide.':'Follow the named player’s prompt. You can take both turns here.'
  }
@@ -62,7 +66,8 @@
   guide.querySelector('.guideNow').textContent=direction()
   back.hidden=!canAct() || s.app===storyPage().app
   if(!back.hidden)back.textContent='Continue in '+storyPage().app+' →'
-  restart.hidden=!canAct() || s.app==='Reset story'
+  $('#backToNight').hidden=!!(me||!s.revisit||s.ending||!ready()||busy()||!saved(chaptersKey)?.entries?.[11])
+  restart.hidden=me||!canAct() || s.app==='Reset story'
  }
  help.setAttribute('aria-controls',guide.id)
  help.setAttribute('aria-haspopup','dialog')
@@ -110,6 +115,8 @@
   if(busy())return interrupt()
   if(guide.open)update()
   if(!ready()||!s.story||s.ending)return clear()
+  if(window.atTimecards?.()&&!canLeaveCards())return suggest('cards',live?'Each of you opens one card.':'Open the two cards.')
+  if(window.cupsActive?.()&&!canLeaveMugs())return suggest('cups','Compare notes. Pick your own mug.')
   if(joint())return suggest('joint',live?'Both answers appear together.':'Take turns or choose for both.')
   const step=storyPage()
   if(s.app!==step.app)return suggest('return','Open the glowing app to continue.')

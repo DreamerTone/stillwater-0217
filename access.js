@@ -105,6 +105,7 @@
   }
  }
  trigger.onclick = () => {
+  if(hunt||hall||draft||s.line)return
   dialog.showModal()
   dialog.scrollTop = 0
   trigger.setAttribute('aria-expanded', 'true')
@@ -112,7 +113,7 @@
  dialog.onclose = () => {
   trigger.setAttribute('aria-expanded', 'false')
   // Do not pull focus away from a newly started cooperative action.
-  if (!hunt && !hall && !draft) trigger.focus({preventScroll:true})
+  if (!hunt && !hall && !draft && !s.line) trigger.focus({preventScroll:true})
  }
  done.onclick = () => dialog.close()
  dialog.onclick = e => {
@@ -123,10 +124,14 @@
  for (const type of ['keydown','keyup']) dialog.addEventListener(type, e => e.stopPropagation())
  // A remote player can start a timed action while local settings are open.
  const urgent = new MutationObserver(() => {
-  if (dialog.open && (hunt || hall || draft)) dialog.close()
+  if (dialog.open && (hunt || hall || draft || s.line)) dialog.close()
  })
  for (const el of [panel, camera, outbox]) urgent.observe(el, {attributes:true, attributeFilter:['hidden']})
 
+ document.addEventListener('DOMContentLoaded',()=>{
+  const line=$('#linecall')
+  if(line)urgent.observe(line,{attributes:true,attributeFilter:['hidden']})
+ },{once:true})
  function addTimingOption() {
   const mode = document.getElementById('mode')
   if (me || !mode || document.getElementById('accessTiming')) return
@@ -174,6 +179,8 @@
  cue('face visitor hit breach bite', 'A crash and a shriek')
  cue('silence blackout', 'A thud, then silence')
  cue('approach', 'Steps crossing the room')
+ cue('metalImpact','Metal buckles and rings')
+ cue('dryImpact','A close, dry crunch')
  cue('seize', 'A stifled cry')
  cue('lostline', 'A phone rings underwater')
  cue('bar', 'Metal sliding')

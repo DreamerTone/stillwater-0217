@@ -1,26 +1,44 @@
 // The spectator chooses how to use the shared window. Only the owner ever
 // sends its scroll position. Local reading never moves the other screen.
-let inkReading=false, inkFrame=0
+const inkTouch=navigator.maxTouchPoints>0 || window.matchMedia('(any-pointer: coarse)').matches
+let inkMode='Draw', inkFrame=0
+try{
+ if(inkTouch && localStorage.getItem('stillwater-pencil')==='1')inkMode='Pencil'
+}catch{}
 const inkWatching=()=>live && s.owner!==me && !!s.app && !joint()
 function inkTools(){
  const watching=inkWatching()
- document.body.classList.toggle('ink-reading',watching && inkReading)
+ document.body.classList.toggle('ink-reading',watching && inkMode==='Scroll')
+ document.body.classList.toggle('ink-pencil',watching && inkMode==='Pencil')
  if(!watching || tools.querySelector('.inkModes'))return
  const group=document.createElement('div')
  group.className='inkModes'
  group.setAttribute('role','group')
  group.setAttribute('aria-label','Window interaction')
- for(const mode of ['Draw','Scroll']){
+ for(const mode of inkTouch?['Draw','Scroll','Pencil']:['Draw','Scroll']){
   const button=document.createElement('button')
   button.type='button'
   button.textContent=mode
   button.title=mode==='Draw'?'Tap to point or drag to draw':'Read at your own pace'
-  button.setAttribute('aria-pressed',String(inkReading===(mode==='Scroll')))
+  if(mode==='Pencil'){
+   button.title='Draw with a pen and scroll with one finger'
+   button.setAttribute('aria-label','Pencil')
+   button.setAttribute('aria-description',button.title)
+   const hint=document.createElement('small')
+   hint.textContent='Finger scrolls'
+   button.append(hint)
+  }
+  button.setAttribute('aria-pressed',String(inkMode===mode))
   button.onclick=()=>{
    if(!inkWatching())return
    mark=null
-   inkReading=mode==='Scroll'
-   document.body.classList.toggle('ink-reading',inkReading)
+   inkMode=mode
+   try{
+    if(mode==='Pencil')localStorage.setItem('stillwater-pencil','1')
+    else localStorage.removeItem('stillwater-pencil')
+   }catch{}
+   inkTools()
+   window.focusPaint?.()
    for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
   }
   group.append(button)
@@ -28,7 +46,7 @@ function inkTools(){
  tools.insertBefore(group,tools.querySelector('[data-act="clear"]'))
 }
 function followInkScroll(value){
- if(!Number.isFinite(value)||inkWatching()&&(inkReading||mark?.pt))return
+ if(!Number.isFinite(value)||inkWatching()&&(inkMode!=='Draw'||mark?.pt))return
  scrollToPart(Math.max(0,Math.min(1,value)))
 }
 
@@ -47,7 +65,9 @@ function mountInk(){
  if(!inkWatching())return
  // Keep read-only choices visible. Exclude them from keyboard traversal,
  // leaving joint decisions and the separate real-time controls untouched.
- for(const el of pane.querySelectorAll('button,input,select,textarea'))el.tabIndex=-1
+ for(const el of pane.querySelectorAll('button,input,select,textarea')){
+  if(!el.matches(':is(.payroll,.focusKeys,#cups) button'))el.tabIndex=-1
+ }
  pane.tabIndex=0
  canvas.addEventListener('wheel',e=>{
   if(e.ctrlKey||!inkWatching()||mark||!e.deltaY)return
@@ -152,12 +172,19 @@ function extendInk(e,last){
 }
 document.addEventListener('pointerdown',e=>{
  if(hunt||!playing||e.button!==0||!e.isPrimary||mark&&e.pointerType!=='pen')return
- if(e.target.matches('main article canvas') && inkWatching() && !inkReading){
-  const layout=inkLayout()
-  if(!layout)return
-  const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
-  const photo=inside(layout.clip)?layout.photos.findIndex(inside):-1
-  mark={photo,pt:inkPoint(e,layout.photos[photo]||layout.win)}
+ if(e.target.matches('main article canvas') && inkWatching() && inkMode!=='Scroll'){
+  // The canvas sits above the scroll pane. Forward only finger drags to
+  // the pane so the browser cannot take a vertical pen stroke for a pan.
+  if(inkMode==='Pencil' && e.pointerType!=='pen'){
+   if(e.pointerType!=='touch')return
+   mark={pane:main.querySelector('section'),lastY:e.clientY}
+  }else{
+   const layout=inkLayout()
+   if(!layout)return
+   const inside=r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+   const photo=inside(layout.clip)?layout.photos.findIndex(inside):-1
+   mark={photo,pt:inkPoint(e,layout.photos[photo]||layout.win)}
+  }
  }else if(e.target.matches('main .bar')&&s.owner===me){
   mark={x:e.clientX/innerWidth-s.x,y:e.clientY/innerHeight-s.y}
  }else return
@@ -168,7 +195,10 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
  if(mark?.id!==e.pointerId)return
  if(hunt){mark=null;return}
- if(mark.pt)extendInk(e,false)
+ if(mark.pane){
+  mark.pane.scrollTop+=mark.lastY-e.clientY
+  mark.lastY=e.clientY
+ }else if(mark.pt)extendInk(e,false)
  else{
   position(e.clientX/innerWidth-mark.x,e.clientY/innerHeight-mark.y)
   send({pos:[s.x,s.y]})

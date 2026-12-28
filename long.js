@@ -71,7 +71,7 @@ address 1M|transfer light’s on. don’t accept anything from me for the next m
 @challenge|Silver backing|2:51
 againcam 0M|hey can you get the tiny you next to your name to stop looking down when you type|are you back? apparently you’d like to share a mirror with me
 sink 1P27 drip|Rental inventory · Upstairs washroom|{againcam?The little face beside the name looks down into the basin.~A sharing request appears in the glass. Both names are already ticked.} It’s the little washroom off the kitchen. The sink with the chipped corner. A soap dish you remember leaving on the windowsill. Every surface is wet except for two clean tracks running down the glass at the height of your eyes.|Wipe the left side|Wipe the right side
-cleanpane 0L27 glass|Silver backing · Slide to clear the fog|The water on this side is cool enough to sting. As you drag across the glass a second print tries to meet yours from the other side. The prints line up except for one finger. It bends the wrong way.|Leave a handprint|Take your hand away
+cleanpane 1L27 glass|Silver backing · Slide to clear the fog|The water on this side is cool enough to sting. As you drag across the glass a second print tries to meet yours from the other side. The prints line up except for one finger. It bends the wrong way.|Leave a handprint|Take your hand away
 mirrorword 1M|{cleanpane?zoom in on your print. there’s something in one of the little lines~hands off. both of us. why’s there still a hand there?}|check the date. they took that mirror out in 1998
 tenant 0N|Move-out instructions · Ruth|{mirrorword?The instructions are folded down to the width of a finger.~Pinned to a removal order dated October 1998.} “The bathroom light goes out after a minute. Don’t wave at it to get it back. That’s the one thing everybody does. Keep your hands down, count the tiles with your feet and back out into the passage. I’ll change the bulb when it’s light.”|Leave the light alone>bulb|Try the switch>switchback
 bulb 1R still|Light timer · Last six seconds|The tired buzz of the bulb drops away. In the quiet you hear someone counting tiles, pausing to put their full weight on each foot. At the door they turn around and start counting back toward you, much faster.|Close the bathroom door>wave|Stay where you are>wave
@@ -141,7 +141,7 @@ salt 1M|check the rope on the other side. still tied to the post. how are we mov
 depth 0A engine|Position report · Cable ferry|{salt?The mooring rope is still fastened to the same post.~The light astern is keeping exactly the speed of the boat.} The route is only four hundred yards. No wheel, no rudder. A steel cable on the bottom pulls the ferry back and forth. The distance travelled tonight is eight miles. The counter has been running since you opened the photograph.|Bring up the crossing history|Check the engine temperature
 passage 1N|Last completed crossing|“The cable jammed halfway. We told everybody to stay seated. Someone on shore shone a torch at the water. You could see hundreds of hands pulling the cable through their fingers in time with the engine. When we stopped the engine the hands kept on going.”|Check the underside camera|Find the emergency ladder
 hull 0P29 water|Hull inspection · Low light|Strands of hair or weed hang from the underside of the boat. Behind them a pair of hands is making a slow, deliberate motion. You recognise it from the woman who showed you where to park. She’s guiding someone into a space.|Follow the hands>signalman|Watch the cable>tension
-signalman 1L29 below|Underwater housing · Adjust focus|One hand makes a fist. The fingers uncurl one at a time. The other hand is holding onto something that looks like the sleeve of your coat. Drag the focus until the water clears.|Take a picture of the hand>whosdown|Switch the inspection light off>whosdown
+signalman 0L29 below|Underwater housing · Adjust focus|One hand makes a fist. The fingers uncurl one at a time. The other hand is holding onto something that looks like the sleeve of your coat. Drag the focus until the water clears.|Take a picture of the hand>whosdown|Switch the inspection light off>whosdown
 tension 1R pipe|Winch · Hydrophone|Every few seconds the cable gives a little metallic cry. Behind it, very precisely, a voice is counting down. You hear “three”. You hear “two”. All the sound drops away. Then from much closer, a completely different voice says “found you”.|Stop the winch>whosdown|Keep the tape rolling>whosdown
 whosdown 0M|i’m sorry i made you look. can we get the camera out of the water please>savehook|i leaned back and it leaned in. that’s live isn’t it>blinktest
 blinktest 1M|i’ll blink the inspection light twice. watch her hands|i’ll send the camera down another foot. tell me if she looks up
@@ -181,7 +181,7 @@ lower 1M|{underbed?one second. i’ll count with you. wait for the screen to cle
 
 @echo|The shape of a friend|5:02
 restore 1N|Recovered from sleep|{lower?A little column of numbers runs down the margin, counting with you.~The bottom of the note has an imprint of the button you held.} A note was open behind Messages the whole time. “If the other person comes back different, please be kind. It took a long time to learn them. There was no instruction book. I had to start with the way they held a cup.”|Check when it was written|Copy it into the chat
-cup 0P20 rain|Table 6 · Morning service|The waitress has turned both mugs so their handles face the same way. You remember one of them facing left. A coffee stain the size of a thumbprint appears on the table whenever a new message arrives.|Turn one cup around|Leave them the way they are
+cup 0P20 rain|Table 6 · Morning service|The waitress has turned both mugs so their handles face the same way. {table:same?The one neither of you picked has gone cold.~}{table:crossed?This time each cup has the other person’s name in lipstick.~}{table:right?A third little ring of coffee is drying between them.~} A coffee stain the size of a thumbprint appears on the table whenever a new message arrives.|Turn one cup around|Leave them the way they are
 right 1M|left hand. that’s how i hold my cup when i’m texting. you knew that, right?|i can picture everything on your side of the table except your face
 testfriend 0M|you kept folding up your straw wrapper. i was trying to get you to stop laughing long enough to breathe|you drew a face in the sugar with the back of your spoon. i only saw it when we got up
 ghostfriend 1M|{testfriend?i found that wrapper in my pocket when i got home. i still have it~it was supposed to be your face. sorry about the nose}|that’s what i remember too. i’ve typed that three times and it sounds like something the lake would say
@@ -191,7 +191,8 @@ newfriend 0N|From a friend of a friend|“I can tell you how it feels to sit nex
 oldfriend 0A|Contact card · No number|There are hundreds of versions of the same profile photograph. In each one the head is turned a little further toward the camera. The last one has no face. There is a small indentation in the middle of the skin where a thumb would go.|Restore the first version>caragain|Close the contact card>caragain
 caragain 1P21 wiper|Dashcam · Missing eleven miles|{turnoff?The gap between the diner and the bridge finally loads.~A subtitle appears before the picture. “Here’s fine, yeah?”} The first few frames are black. Then a headlight picks out a white line across the road. This time the car is stationary. The engine is off. A faint patch of warmth is spreading across the passenger window at the height of a mouth.|Turn on the interior light|Play from the rear seat
 seatbelt 0R belt|Back seat · 8:17 PM|A buckle clicks. One of you says “Scoot over.” You hear the fabric of the seat stretch. The other person asks who you’re talking to. Then, very clearly, all three of you say “Nobody” together.|Listen to the driver’s side|Listen to the passenger’s side
-whichone 1M|i remember this. i wanted to tell you when we got home. i was scared you’d think i was losing it|i don’t think either of us got out at the landing. i think we sent somebody else
+borrowed 1A|{a} is already in this conversation|Two contacts with the same name ask to come back. Both remember what {a} texted about the drive. Only one has the words right. Ask each other before you let anyone in.|deal. we stick together. if i start using capital letters you’ll know something’s up|no promises till i know who was in the back seat. but i’m staying here with you
+whichone 1M|{trusted:no?i let the wrong one in. it knew what you almost said. ~}i remember this. i wanted to tell you when we got home. i was scared you’d think i was losing it|{trusted:no?that wasn’t you. ~}i don’t think either of us got out at the landing. i think we sent somebody else
 plain 0M|{agree?i meant what i said about sticking together. whoever got out of the car doesn’t get a vote~remember how badly i wanted to know who was in the back seat? yeah i take it back}>toll|you can tell me now. the worst thing that happens is i believe you>{whichone?seatstory~leftbehind}
 seatstory 1M|{road?i took the paper off the broken wiper. it was a note from me~when you gave me the wheel i saw your hands. you were still holding it too}|there was somebody in the back. i let them hold my hand for a while
 handrest 0N|Glove compartment · Loose page|{seatstory?“The next time you see two of me, give the keys to the quiet one.”~“I held on all the way to the toll. Thank you. It’s hard to tell where you end in the dark.”} Beneath the writing is a single coin pressed into the paper.|Find the toll receipt>toll
@@ -204,13 +205,13 @@ suspense 0A mimic|Delivery conflict · Pending|{kept?The new entries arrive one 
 @last|One return fare|5:35
 beacon 1P35 bell|East Landing · One light left|The sky has begun to lift above the trees. Between the railing and the water there is just enough space to see the bow of a little boat. A figure in a heavy coat stands on the far bank, holding something out at arm’s length.|Look through the searchlight|Ask the office for binoculars
 linehome 0M|if we get a chance to bring somebody back can we agree on it first? no surprises|i’m losing the light here. can you make out what she’s holding?
-luggage 1P36 ripple|Last item ashore|{linehome?Two slips marked CONSENT are pinned to the handle.~The searchlight catches a bit of orange in her hands.} {buoy:0?It’s the life ring. Somebody has wrapped the rope around it very neatly, the way you’d return a borrowed cable.~It’s a life ring exactly like the one you left on the rail. The rope has been cut clean through.} There’s a clear plastic bag tied to the handle. Inside it are two return tickets.|Take the tickets|Leave the bag sealed
+luggage 1L36 ripple|Last item ashore|{linehome?Two slips marked CONSENT are pinned to the handle.~The searchlight catches a bit of orange in her hands.} {buoy:0?It’s the life ring. Somebody has wrapped the rope around it very neatly, the way you’d return a borrowed cable.~It’s a life ring exactly like the one you left on the rail. The rope has been cut clean through.} There’s a clear plastic bag tied to the handle. Inside it are two return tickets.|Take the tickets|Leave the bag sealed
 oldest 0N|Ruth’s instructions · Written in the dark|“If you’ve come this far I expect you’re very tired. My sister never liked being on the water. She kept talking to stop herself being frightened. Whatever came back with me could talk for hours. It was the silences it couldn’t stand.”|Read the last paragraph|Look at the date
 secondletter 1N|The reverse of the page|“We used to sit on the end of the pier and see who could keep quiet longest. She’d always get the giggles. Tonight I sat there till the sun came up. A little way out on the water I heard somebody trying very hard not to laugh.”|Keep the letter for Mara|Put it back in the bag
 silence 0M|would you sit there with me? even if we never saw anything at all?|can we try it? i’ll shut up for a bit. just look at the water with me
 quietlake 1P36 listen|Open channel · First light|{silence?The boards creak as a second person sits beside you.~A little red bar shows the length of your silence.} The last of the engine noise dies away. The water touches the boards with the sound of someone turning pages. Leave the channel open for a few seconds if you want to hear what comes after. You can close it whenever you like.|Leave the line open|Step away from the edge
-cameback 1M|right at the end i heard a little breath. like when you’re trying not to sneeze>morningcall|i wanted it to be her so badly i think i made myself hear it>{silence?waitlonger~roomtone}
-waitlonger 0M|i said i’d sit with you. we can wait another minute|give me half the bench. i’ll listen on this end
+cameback 1M|{silence?yeah. all morning if you want.~okay.} right at the end i heard a little breath. like when you’re trying not to sneeze>morningcall|{silence?i’d stay. you know that, right?~i tried.} i wanted it to be her so badly i think i made myself hear it>{silence?waitlonger~roomtone}
+waitlonger 0M|i’m glad you stayed. another minute?|give me half the bench. i’ll listen on this end
 bench 1R still|End of the pier · Second minute|{waitlonger?Sixty seconds pass on the clip. At fifty nine a woman whispers, “I thought you’d go.”~The boards creak. A woman between you whispers, “I’ll move over.”} Then a giggle so small it barely moves the needle.|Let the operator hear>morningcall
 roomtone 0M|play the quiet bit before we sat down. is the sound there too?|you’re allowed to want it to be her. i do too
 innervoice 1R still|Open channel · Before sunrise|{roomtone?On the empty pier the same breath comes a second earlier each time the clip repeats.~“I wanted it too,” a voice says. You can hear the smile in it.} A second voice asks for the night clerk by name.|Connect the line>morningcall
@@ -277,6 +278,11 @@ function recordChoice(step,index,next){
  if(!s.long||!step.id)return
  s.responses[step.id]=index
  if(next===step.group.end)s.completed.push(next)
+ if(step.id==='borrowed'){
+  const real=s.responses.agree===index
+  s.flags.trusted=real?'yes':'no'
+  if(!real)s.flags.copies=(s.flags.copies||0)+1
+ }
  if(step.id==='tiny')s.flags.syllable=step.answers[index]
 }
 function pageFor(g){
@@ -332,7 +338,10 @@ function collectPick(who,index){
  s.files.push([step.title,'Both replies',null,replies.join('\n'),'Archive'])
  s.route.push(s.beat);s.flags['pair'+step.id]=votePair.join(',')
  clearVote();s.beat=next;s.owner=live?storyPage().who:0
- openApp(storyPage().app);storySave()
+ openApp(storyPage().app)
+ if(typeof armLine==='function')armLine(next)
+ storySave()
+ if(s.line)return
  if(moments[next]?.cue)playCue(moments[next].cue);else effect('switch')
 }
 document.addEventListener('click',e=>{
@@ -354,7 +363,7 @@ function pairCaption(){
  const pair=s.responses[prev]
  return `<div class="returnSlip">${pair.map((i,n)=>`<span><b>${names[n]}</b> · ${interpolate(moments[prev].answers[i],s)}</span>`).join('')}</div>`
 }
-const strips={carfilm:[24,25],cleanpane:[27,28],clockface:[32,33],signalman:[29,30],keyframe:[33,32]}
+const strips={luggage:[36,35],carfilm:[24,25],cleanpane:[27,28],clockface:[32,33],signalman:[29,30],keyframe:[33,32]}
 function scanView(step){
  const [first,other]=strips[step.id]
  return `<div class="scrubber">${photoPlate(first)}${photoPlate(other)}<i></i></div><div class="scrubLine"><small>01</small><input type="range" aria-label="Scan the image" value="0" min="0" max="100"><small>06</small></div>`
@@ -365,6 +374,12 @@ function scrub(v){
  const slider=$('.scrubLine input')
  slider.value=v
  layer.style.setProperty('--wipe',v+'%')
+ if(!me&&s.beat==='clockface'&&s.app==='Photos'&&!s.flags.ceiling&&
+    v>=(s.responses.keepstill===0?66:88)&&s.long&&(live||status==='Local')){
+  s.flags.ceiling=true
+  breakIn('overhead')
+  return
+ }
  if(v>=72&&!layer.dataset.hit){
   layer.dataset.hit='1';foley('scratch')
   if(s.beat==='keyframe')layer.classList.add('torn')
@@ -398,21 +413,38 @@ const intrusions={
  nroom:'we’re awake now. you can come out of the closet.',
  ghostfriend:'we have a spare seat. i’ll bring you home this time.'
 }
-let draft=null,draftTimer,queuedReply=null
+let returnFromDraft=false,draft=null,draftTimer,queuedReply=null
 const outbox=document.createElement('aside')
 outbox.id='outbox';outbox.hidden=true;document.body.append(outbox)
 function dropDraft(){
+ if(draft&&outbox.contains(document.activeElement))returnFromDraft=true
  clearTimeout(draftTimer);draft=null;queuedReply=null;outbox.hidden=true
+ if(returnFromDraft)requestAnimationFrame(()=>{
+  if(!returnFromDraft||draft)return
+  returnFromDraft=false
+  if(s.line||hunt||hall||document.querySelector('dialog[open]'))return
+  const el=document.querySelector('.storyActions button:enabled, .swPane')||$('#help')
+  if(!el.hasAttribute('tabindex')&&el.tagName!=='BUTTON')el.tabIndex=-1
+  el.focus({preventScroll:true})
+ })
 }
 function displayDraft(item){
  dropDraft();draft=item
  if(!item)return
+ returnFromDraft=false
+ outbox.setAttribute('role','alert')
  outbox.hidden=false
  const stop=me===item.who||!live
  outbox.innerHTML=`<small>OUTBOX · ${names[item.who]}</small><p>${intrusions[item.id]}</p>${stop?'<button>Cancel send</button>':'<b>'+names[item.who]+' can stop it</b>'}<div class="sendbar"></div>`
  if(s.untimed){
   outbox.querySelector('.sendbar')?.remove()
   if(stop)outbox.insertAdjacentHTML('beforeend','<button data-allow>Let it send</button>')
+ }
+ const b=outbox.querySelector('button')
+ const timing=s.untimed?'No time limit.':'You have eight seconds.'
+ if(b){
+  b.setAttribute('aria-label','Cancel send. '+timing)
+  focusDefense(b)
  }
  foley('stamp')
 }

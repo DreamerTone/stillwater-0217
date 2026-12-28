@@ -1,7 +1,11 @@
 // Local Web Audio instruments. No microphone, samples or network service required.
 let mix,grain,lastPage='',lastPulse=0,cutCounter=0,track=[],quietUntil=0
 const sounding=new Set()
-let impactVariant=0
+let impactVariant=0,pendingListen=null
+function cancelListen(){
+ if(pendingListen)clearTimeout(pendingListen.timer)
+ pendingListen=null
+}
 function mixBus(){
  if(mix&&mix.context===audio)return mix
  mix=audio.createDynamicsCompressor()
@@ -25,6 +29,7 @@ function gesture(id,replay=false){
  return group
 }
 function stopGesture(group,fade){
+ if(group.id==='listen')cancelListen()
  sounding.delete(group)
  const {out,now,replay,sources}=group,t=out.context.currentTime
  const level=replay?Math.min(1,(t-now)/.03):1
@@ -35,12 +40,13 @@ function stopGesture(group,fade){
  if(!fade)out.disconnect()
 }
 function silenceFoley(){
+ cancelListen()
  for(const group of sounding)stopGesture(group,0)
 }
 function layer(kind,start,len,hz,end,volume,pan=0,attack=.01,q=1,group){
  if(!enabled||!audio||document.hidden)return
  group??=gesture('room')
- const t=group.now+start
+ const t=group.now+start+(group.replay ? .03 : 0)
  const gain=audio.createGain(),spatial=audio.createStereoPanner?.()
  const hiss=kind==='air',src=hiss?audio.createBufferSource():audio.createOscillator()
  const filter=audio.createBiquadFilter()
@@ -70,14 +76,24 @@ function foley(id){
  if(typeof id!=='string')return
  const replay=id.startsWith('tape:')
  if(replay)id=id.slice(5)
- captionCue(id)
- if(!enabled||!audio||document.hidden)return
  const still=id==='blackout'||id==='silence'||id==='listen'||id==='still'
  const strike=['hit','seize','bite','breach'].includes(id)
+ const interrupts=old=>replay||old.replay||still||strike||old.id===id
+ // Muted players get the same pause and interruption rules as the audio.
+ if(pendingListen&&interrupts(pendingListen))cancelListen()
+ const pause=id==='listen'?3:0
+ const material=id==='hit'?impactVariant++%3:id==='breach'?1:id==='bite'?2:0
+ if(!pause)captionCue(['','metalImpact','dryImpact'][material]||id)
+ const audible=enabled&&audio&&!document.hidden
  // Clear delayed steps as well as audible tails. A replay owns the foreground.
- for(const old of sounding){
-  if(replay||old.replay||still||strike||old.id===id)stopGesture(old,.03)
+ if(audible)for(const old of sounding)if(interrupts(old))stopGesture(old,.03)
+ if(pause&&!document.hidden){
+  pendingListen={id,replay,timer:setTimeout(()=>{
+   pendingListen=null
+   if(!document.hidden)captionCue(id)
+  },pause*1000)}
  }
+ if(!audible)return
  const group=gesture(id,replay)
  const rest=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)}
  if(replay)rest(5400)
@@ -122,10 +138,9 @@ function foley(id){
  case 'phone':for(let i=0;i<6;i++)call(i*.095,-.41,1,.64);break
  case 'dial':hum(0,1.9,350,351,.033,-.14);hum(0,1.9,439,440,.026,.16);thud(1.65,.33,.55);break
  case 'mimic':case 'hush':case 'closet':case 'listen':{
-  const x=id==='listen'?3:0
-  if(x)rest(8800)
-  breath(x,-.64,.72)
-  breath(x+1.13,.78,1.05,id==='closet'?.66:1)
+  if(pause)rest(8800)
+  breath(pause,-.64,.72)
+  breath(pause+1.13,.78,1.05,id==='closet'?.66:1)
   if(id==='mimic'){
    breath(2.12,-.18,1.16,.7);scrape(2.78,.18,.67)
   }else if(id==='closet')step(2.82,.07,.61)
@@ -225,12 +240,42 @@ function foley(id){
  case 'intake':
   air(.003,.47,324,1855,.085,-.37,.25,1.6);hum(.001,.48,63,83,.045,.2,.31);break
  case 'hit':case 'seize':case 'bite':case 'breach':{
+  // Keep the first contact on the same frame for each material.
+  const variation=material
+  if(variation===1){
+   // A sheet of metal buckles. Two close modes beat against each other
+   // as the higher, inharmonic partials die away.
+   thud(0,-.23,.9)
+   air(0,.21,3430,720,.115,-.42,.003)
+   air(.018,.56,780,1890,.079,.42,.046,3)
+   for(const [f,v,d,p] of [[313,.041,1.66,-.26],[318,.027,1.49,.48],
+    [811,.031,1.91,.25],[1243,.021,.87,-.39],[1708,.015,.58,.38]]){
+    hum(.009,d,f,f*.99,v,p,.007)
+   }
+   for(const [t,v] of [[.135,.087],[.213,.056],[.249,.036]]){
+    air(t,.092,2260,619,v,.47,.002)
+    ring(t,.42,570,v*.29,.22)
+   }
+   break
+  }
+  if(variation===2){
+   // Dry compression followed by a cluster of uneven, close fractures.
+   hum(0,.39,114,39,.132,.06,.007)
+   air(0,.29,810,127,.146,.16,.004)
+   air(.021,.41,368,174,.088,-.38,.037)
+   for(const [t,f,v] of [[0,2310,.101],[.017,848,.103],[.044,1460,.084],
+    [.091,510,.123],[.103,2030,.081],[.132,1370,.077],[.207,969,.059],[.251,1760,.041]]){
+    const p=Math.random()*.72-.36
+    air(t,.079,f,f*.34,v,p,.002,1.4)
+    air(t+.006,.051,f*1.93,f*.71,v*.78,-p,.002,1.2)
+    hum(t,.066,f*.21,f*.077,v*.16,p,.002)
+   }
+   break
+  }
   // A short voiced onset, two moving bands of breath and an abrupt throat closure.
-  // Rotate the accent on repeated impacts without shifting the visual sync point.
-  const variation=id==='hit'?impactVariant++%3:0
-  const f=({seize:332,bite:246,breach:391})[id]||[278,427,182][variation]
-  const d=id==='seize'?.48:id==='breach'?.94:[.71,.54,.84][variation]
-  const p=variation===1?-.43:.34
+  const f=({seize:332,bite:246,breach:391})[id]||278
+  const d=id==='seize'?.48:id==='breach'?.94:.71
+  const p=.34
   thud(0,-.04,id==='seize'?.58:1.28)
   air(0,.29,2690,460,.19,-p,.004)
   wire(.003,d*.43,f*.63,f*1.48,.062,p,.042)
@@ -244,8 +289,7 @@ function foley(id){
    hum(t,.083,f*.57,f*.44,.029,-p,.016)
   }
   if(id==='seize'){air(.32,.13,1240,260,.18,.02,.018);break}
-  if(id==='breach'||variation===2){thud(.57,-.23,.54);air(.62,.62,2740,536,.059,.15,.066)}
-  if(variation===1)ring(.17,.53,815,.02,1.1)
+  if(id==='breach'){thud(.57,-.23,.54);air(.62,.62,2740,536,.059,.15,.066)}
   break
  }
  case 'silence':case 'blackout':thud(0,-.22,.63);rest(4600);break
@@ -346,16 +390,30 @@ function fracture(kind){
   later(1020,blank);end(1200)
  }else if(kind==='drown'){
   const rescued=r.buoy?.every(i=>i===0)
-  wide(30,'swTide');foley('splash')
-  later(870,()=>{wide(29,'swSink');foley('deep')})
-  later(1540,()=>{blank();silenceFoley()})
+  // Water rises through the open desktop. Keep the dock identifiable
+  // until the last icons break loose, then switch to the submerged view.
+  const icons=Array.from(dock.querySelectorAll('.icon')).map(el=>{
+   const pos=el.getBoundingClientRect()
+   const clone=el.cloneNode(true)
+   clone.style.cssText+=';position:absolute;left:'+pos.x+'px;top:'+pos.y+'px;width:'+pos.width+'px;height:'+pos.height+'px'
+   return clone
+  })
+  show(photoPlate(29),'full swFlood')
+  for(const [i,el] of icons.entries()){
+   el.style.setProperty('--order',i)
+   el.style.setProperty('--tilt',i%2?'29deg':'-21deg')
+   layer.append(el)
+  }
+  foley('deep')
+  later(830,()=>foley('splash'))
+  later(1470,()=>{blank();silenceFoley()})
   if(rescued){
-   // Hold the cut long enough to hear the room again.
-   later(2780,()=>{wide(31,'swSurface');foley('intake')})
-   later(3200,()=>{foley('hollow');blank()});end(3660)
+   later(2560,()=>{show(photoPlate(30),'swSurface');foley('intake')})
+   later(2880,()=>{foley('hollow');blank()})
+   end(3280)
   }else{
-   later(1700,()=>{wide(31,'impact');foley('hit')})
-   later(2250,blank);end(2790)
+   later(1650,()=>{wide(31,'impact');foley('hit')})
+   later(2180,blank);end(2610)
   }
  }else if(kind==='mirror'){
   show(photoPlate(27),'swPhoto')
@@ -418,11 +476,12 @@ function nightEvent(from,next,step){
  if(from==='turnoff'){breakIn('parking');return true}
  if((from==='listed'&&s.flags.draft_listed==='sent')||(from==='cutline'&&s.flags.draft_listed!=='sent')){breakIn('window');return true}
  if(from==='savedseat'){breakIn('backseat');return true}
- if(from==='glint'&&s.responses.tenant===0){breakIn('mirror');return true}
- if(from==='pronounce'){breakIn('overhead');return true}
- if(from==='bow'){breakIn('drown');return true}
- if(from==='underbed'){breakIn('under');return true}
- if(from==='kept'){breakIn('copy');return true}
+ const reflection=s.responses.cleanpane===0
+ if((reflection&&(from==='bulb'||from==='switchback'))||(!reflection&&from==='glint')){breakIn('mirror');return true}
+ if(from==='pronounce'&&!s.flags.ceiling){breakIn('overhead');return true}
+ if((from==='rope'&&s.responses.rope===0)||(from==='bow'&&s.responses.rope!==0)){breakIn('drown');return true}
+ if(from==='underbed'){if(s.responses.underbed!==0)breakIn('under');else silenceFoley();return true}
+ if((from==='borrowed'&&s.flags.trusted==='no')||(from==='kept'&&s.flags.trusted!=='no')){breakIn('copy');return true}
  if(from==='printer'&&s.flags.copies>0){breakIn('returnReceipt');return true}
  if(next==='double'){playCue('mimic');return true}
  if(next==='warning'&&s.flags.saw){playCue('run');return true}

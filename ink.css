@@ -2,6 +2,7 @@
 body.ink-reading.watching:not(.duo) main article canvas{pointer-events:none}
 body.ink-reading.watching:not(.duo) main section{pointer-events:auto;touch-action:pan-y pinch-zoom}
 body.ink-reading.watching:not(.duo) main section *{pointer-events:none}
+body.ink-pencil.watching:not(.duo) main article canvas{touch-action:pinch-zoom;cursor:default}
 .inkModes{display:flex;align-items:stretch;gap:2px;background:#060e27a6;border-radius:7px}
 #tools .inkModes button{
  min-width:48px;min-height:32px;background:none;border:1px solid transparent;
@@ -11,6 +12,7 @@ body.ink-reading.watching:not(.duo) main section *{pointer-events:none}
  background:#123f50;border-color:#6ef6df;color:#a1ffef
 }
 #tools .inkModes button:focus-visible{outline-color:white;outline-offset:1px}
+#tools .inkModes small{display:block;font-size:11px;line-height:1.2;opacity:1}
 @media(any-pointer:coarse){
  #tools .inkModes button{min-height:44px}
  #tools:has(.inkModes){padding-block:3px;top:46px}
@@ -22,4 +24,21 @@ body.ink-reading.watching:not(.duo) main section *{pointer-events:none}
  #tools:has(.inkModes) button{white-space:nowrap}
 }
 
-body.ink-reading.watching.long main section :is(.payroll,.focusKeys) button{pointer-events:auto}
+@media(max-width:530px){
+ #tools .inkModes small{display:none}
+ #tools .inkModes button{min-width:44px}
+}
+/* Share the top row with the camera or outgoing message in tablet views. */
+@media(min-width:700px) and (max-width:1140px){
+ body:has(#camera:not([hidden]),#outbox:not([hidden])) #tools:has(.inkModes){
+  max-width:calc(56vw - 20px);gap:4px;padding-inline:6px
+ }
+ body:has(#camera:not([hidden]),#outbox:not([hidden])) #tools:has(.inkModes) span{
+  min-width:0;overflow-wrap:anywhere;line-height:1.2
+ }
+ body:has(#tools .inkModes) #outbox{max-width:42vw}
+ #tools:has(.inkModes) button{white-space:nowrap}
+}
+body.watching.long main section :is(.payroll,.focusKeys,#cups) button{
+ position:relative;z-index:1;pointer-events:auto
+}

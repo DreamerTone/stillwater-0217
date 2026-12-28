@@ -11,7 +11,20 @@
 .handset button{margin-top:12px;background:#aa2943;width:100%;font-size:17px;min-height:52px}
 .handset button:disabled{opacity:1;background:#2e374c;color:#dcecff}
 .callTime{margin:11px auto 0;background:#fff2;border-radius:4px;overflow:hidden}
-.callTime i{display:block;height:4px;background:#ffbc9d;transform-origin:left;animation:fallingLine var(--duration) linear forwards}
+.callTime i{display:block;height:4px;background:#ffbc9d;transform-origin:left;animation:fallingLine var(--duration) linear var(--elapsed) forwards}
+#linecall{align-items:safe center;overscroll-behavior:contain}
+.handset{width:min(448px,100%);min-width:0;overflow-wrap:anywhere}
+.handset .soundprint{margin:16px 0;height:55px}
+.handset .lineRole{margin:9px auto 4px}
+#lineGuide strong{display:block;color:#99ffdf;font:600 18px/1.35 system-ui}
+#lineGuide .badSignal{color:#ffc8a7}
+.handset .switches{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.handset button{padding:8px;font-weight:bold;touch-action:manipulation}
+.handset .sendSignal:enabled{background:#9ceede;color:#05283c}
+.handset button:enabled:hover{filter:brightness(1.2)}
+.handset output{display:block;color:#ffe0ce;font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.handset{padding:18px 13px}.handset .switches{gap:8px}}
+@media(max-height:440px){.handset .soundprint{display:none}.handset h2{font-size:19px;margin-top:5px}.handset p{font-size:16px}}
 @keyframes fallingLine{to{transform:scaleX(0)}}
 .stillMotion .soundprint i{animation:none}
 @media(max-height:510px){.handset{padding:15px}.soundprint{height:34px;margin:9px 0}.handset p{margin:5px auto 9px}}

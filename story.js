@@ -118,12 +118,15 @@ function endingFor(f){
 }
 function storyPage(){return pageFor(s)}
 function storySave(){
+ s.pair=[...names]
+ if(typeof bookmarkNight==="function")bookmarkNight()
  try{localStorage.setItem(s.long?'stillwater-long':'stillwater-story',JSON.stringify(s))}catch{}
  send({state:s,names,ink});render()
 }
 function storyAdvance(index){
  const step=storyPage(),choice=step?.choices[index]
  if(!choice||s.app!==step.app||hall||hunt)return
+ if(typeof canLeaveMugs==="function"&&!canLeaveMugs())return
  if(typeof canLeaveCards==="function"&&!canLeaveCards())return
  if(typeof canLeaveFocus==="function"&&!canLeaveFocus())return
  const [line,destination,tag]=choice
@@ -141,7 +144,7 @@ function storyAdvance(index){
  if(tag){const [k,v]=tag.split('=');s.flags[k]=v}
  s.history=false;s.route.push(s.beat)
  if(next==='finish'){
- s.ending=s.long?newEnd(s):endingFor(s.flags);s.chapter=5;openApp('Ending');storySave()
+ s.ending=s.long?newEnd(s):endingFor(s.flags);s.chapter=5;s.owner=0;openApp('Ending');storySave()
  if(s.ending==='third'||s.ending==='loop')ambush()
  return
  }
@@ -186,12 +189,15 @@ function storyAdvance(index){
 function storyHandle(a){
  if(a==='transcript'&&s.ending){openApp(s.app==='Ending'?'Messages':'Ending');storySave();return}
  if(hall||specialStoryAction(a))return
- if(a==='storyNew'){clearCamera();clearVote();s={...beginStory(s.long),untimed:!!s.untimed};ink=[];storySave();return}
+ if(a==='storyNew'&&s.ending){openApp('New story');storySave();return}
+ if(a==='cancelNew'&&s.ending){openApp('Ending');storySave();return}
+ if(a==='confirmNew'&&((s.ending&&s.app==='New story')||(!s.ending&&s.app==='Reset story'))){clearCamera();clearVote();s={...beginStory(s.long),untimed:!!s.untimed};ink=[];storySave();return}
  if(s.ending)return
  if(a==='storyRestart'){openApp('Reset story');storySave();return}
  if(/^reply[0-2]$/.test(a)){storyAdvance(+a.at(-1));return}
  if(a==='continueStory')openApp(storyPage().app)
  else if(a==='pass'&&live){
+ if(s.beat==='borrowed')return
  if(storyPage().app==='Messages')return
  s.owner=1-s.owner
  }
@@ -216,17 +222,21 @@ function conversation(){
 }
 function storyView(){
  if(s.ending){
+ if(s.app==='New story')return '<h2>Start a new story?</h2><p>This replaces the saved ending, texts and chapter bookmarks on the host’s device.</p>'+(me?'<p>Waiting for the host.</p>':button('Keep this ending','cancelNew')+' '+button('Start over','confirmNew'))
  if(s.app==='Messages')return button('Back to ending','transcript')+s.log.map(([n,line])=>`<div class="bubble"><small>${names[n]||'Mara'}</small><br>${line}</div>`).join('')
  const [title,pic,body]=endings[s.ending]
- return attachment(pic)+`<small>DAYBREAK · ENDING ${Object.keys(endings).slice(2).concat(['passage','double']).indexOf(s.ending)+1} / ${s.long?8:6}</small><h2>${title}</h2><p>${body}</p>`+button('Read your texts','transcript')+' '+button('New story','storyNew')
+ return attachment(pic)+`<small>DAYBREAK · ENDING ${Object.keys(endings).slice(2).concat(['passage','double']).indexOf(s.ending)+1} / ${s.long?8:6}</small><h2>${title}</h2><p>${body}</p>`+button('Read your texts','transcript')+(me?'':' '+button('New story','storyNew'))+(typeof chapterMenu==='function'?chapterMenu():'')
  }
  const step=storyPage(),active=s.app===step.app
  const back=button('Continue in '+step.app+' →','continueStory','primary')
  if(s.app==='Help')return '<h2>After Hours</h2><p>Choose texts as yourself. The other player gets the message and replies. The glowing app continues your story. You can draw while waiting. When two answers are requested, each player taps their own choice. The waiting player can cancel messages that appear in their outbox. The host can resume after a break with a new invite. For Hall 03, the watcher locks the door, then the other player cuts the feed.</p>'+back+' '+button('Restart…','storyRestart')
- if(s.app==='Reset story')return '<p>Erase this story and start over?</p>'+button('Start over','storyNew')+' '+back
+ if(s.app==='Reset story')return '<p>Erase the current story, any saved ending and chapter bookmarks, and start over?</p>'+(me?'':button('Start over','confirmNew'))+' '+back
  let html=`<small class="chapter">${s.long?longProgress():'0'+(s.chapter+1)+' / '+acts[s.chapter]}</small>`
  if(active&&step.type==='V')return html+votingPage(step)
  if(active&&s.long)html+=pairCaption()
+ if(active&&s.beat==='borrowed'&&(!live||me===0)&&moments.agree.answers[s.responses.agree]){
+  html+='<div class="memoryTest"><small>YOUR SENT TEXT · '+names[0]+'</small><br>'+moments.agree.answers[s.responses.agree]+'</div>'
+ }
  if(s.app==='Messages')html+='<div class="contact"><b>'+names[live?1-me:1-step.who]+'</b> · '+(live?'Connected':'Shared desktop')+'</div>'+conversation()
  else if(active){
  const last=s.log.at(-1)

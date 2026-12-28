@@ -106,7 +106,7 @@ body:has(.swWindow) nav.swDock{
   grid-template-columns:min(47%,43dvh) 1fr;grid-auto-rows:auto;
   grid-template-rows:repeat(5,auto);
  }
- .swPhoto .swPane:has(.scrubber)>.scrubber{grid-row:1/5}
+ .swPhoto .swPane:has(.scrubber)>.scrubber{grid-row:1/5;align-self:end}
  .swPhoto .swPane:has(.scrubber)>.scrubLine{grid-row:5;padding:0;align-self:start}
  .swPhoto .swPane:has(.scrubber)>:is(.chapter,.preview,.returnSlip,h2,.storyText){grid-column:2;grid-row:auto}
  .swPhoto .swPane:has(.scrubber)>.storyText{line-height:1.4}

@@ -4,10 +4,19 @@ const callBox=document.createElement('aside')
 callBox.id='linecall';callBox.hidden=true
 callBox.setAttribute('role','dialog')
 callBox.setAttribute('aria-label','Unexpected connection')
+callBox.setAttribute('aria-modal','true')
+callBox.setAttribute('aria-describedby','lineGuide')
+callBox.tabIndex=-1
 document.body.append(callBox)
-let lineUntil=0, lineKey='',linePulse=0
+let lineUntil=0, lineKey='',lineClockKey='',linePulse=0
+function resetSignal(v){
+ v.target=1+roll(2)
+ v.sent=false
+ v.miss=false
+}
 function recoverStory(){
  if(!s.story||s.ending)return
+ if(s.line&&!s.line.target)resetSignal(s.line) // Earlier saves had no channel.
  const checkpoint={guard:'hallway',hide:'chase',powertrial:'circuit',sealtrial:'buttonwall'}[s.beat]
  if(checkpoint){
   s.beat=checkpoint
@@ -32,6 +41,7 @@ function armLine(next){
  if(!kind)return
  const partner=1-storyPage().who
  s.line={kind,phase:0,first:partner,failed:false,attempt:0}
+ resetSignal(s.line)
 }
 function lineScript(){
  const {kind,first}=s.line,who=i=>live?i:0
@@ -53,11 +63,14 @@ function paintLine(){
  const v=s.line
  const show=v&&playing&&(live||status==='Local')&&!s.ending
  if(!show){
-  callBox.hidden=true;lineKey='';callBox.replaceChildren()
+  callBox.hidden=true;lineKey=lineClockKey='';callBox.replaceChildren()
   return
  }
- const stamp=[s.beat,v.phase,v.failed,v.attempt].join('/')
+ const clockKey=[s.beat,v.phase,v.attempt].join('/')
+ const stamp=[clockKey,v.failed,v.sent,v.miss,v.target].join('/')
  if(lineKey===stamp)return
+ const freshStep=clockKey!==lineClockKey
+ lineClockKey=clockKey
  lineKey=stamp
  callBox.hidden=false
  const steps=lineScript(),[actor,message,act,whisper]=steps[v.phase]
@@ -66,29 +79,76 @@ function paintLine(){
  const bars=Array.from({length:63},(_,i)=>'<i style="--a:'+Math.floor(8+Math.pow(Math.abs(Math.cos(i*23.62)*Math.sin(i*3.41)),.66)*85)+'%;--d:'+i*-.093+'s"></i>').join('')
  const echo=s.log.filter(l=>l[0]===actor&&!l[2]).at(-1)?.[1]||whisper
  const line=v.kind==='breach'&&v.phase===0?echo:whisper
- callBox.innerHTML=`<div class="handset">
+ const part={voice:'Channel',depth:'Latch',breach:'Port'}[v.kind]
+ const target=part+' '+v.target
+ const sender=names[1-actor]
+ const needsSignal=live&&!v.sent
+ let guide,controls
+ if(v.failed){
+  guide=v.wrong?'Two wrong switches. Match the number before you act.':needsSignal?sender+' needed to send '+target+' to '+names[actor]+'.':names[actor]+' needed to choose '+target+' in time.'
+  controls='<button data-lineact="redial" '+(me?'disabled':'')+'>'+(me?'Waiting for host':'Try again')+'</button>'
+ }else if(wait){
+  guide=needsSignal?'Send the number to '+names[actor]+'.':(v.miss?'Wrong switch. ':'')+names[actor]+' must choose '+target+'.'
+  controls='<button class="sendSignal" data-lineact="signal" '+(v.sent?'disabled':'')+'>'+(v.sent?'Sent':'Send')+' · '+target+'</button>'
+ }else{
+  guide=needsSignal?'Wait for '+sender+' to send a number.':(v.miss?'Wrong switch. One more try. ':live?sender+' sent ':'Choose ')+target
+  controls='<div class="switches">'+[1,2].map(i=>`<button data-lineact="cut${i}" aria-keyshortcuts="${i}" ${needsSignal?'disabled':''}>${part} ${i}</button>`).join('')+'</div>'
+ }
+ // A late handoff still gives the receiver time to react. A first miss
+ // leaves at least five seconds to correct it.
+ const duration=v.phase?14000:18000
+ const now=performance.now()
+ if(freshStep){lineUntil=now+duration;linePulse=0}
+ else if(v.miss)lineUntil=Math.max(now+5000,lineUntil-2000)
+ else if(v.sent)lineUntil=Math.max(now+4000,lineUntil)
+ callBox.innerHTML=`<div class="handset${linePulse?' listening':''}">
  <span class="lineLabel">● &nbsp; ${label}</span>
  <div class="soundprint" aria-hidden="true">${bars}</div>
- <div role="alert"><h2>${v.failed?'It got through.':message}</h2>
- <p>${v.failed?'The line stayed open. '+names[actor]+' needed to '+act.toLowerCase()+' before the sound stopped.':'“'+line+'”'}</p></div>
- <div class="lineRole">${v.failed?'Reconnect from the last ring':names[actor]+'  ·  '+(wait?'Their turn':'Your turn')+'  ·  '+(v.phase+1)+' / '+steps.length}</div>
- <button type="button" ${(v.failed?me:wait)?'disabled':''} data-lineact="${v.failed?'redial':'cut'}">${v.failed?me?'Waiting for host':'Try again':wait?names[actor]+' · '+act:act}</button>
- <div class="callTime" ${s.untimed||v.failed?'hidden':''}><i></i></div>
+ <h2>${v.failed?'It got through.':message}</h2>
+ ${v.failed?'':'<p>“'+line+'”</p>'}
+ <div id="lineGuide" role="status">
+ <div class="lineRole">${v.failed?'Reconnect from the last ring':(wait?names[actor]+' · ':'')+act+' · '+(v.phase+1)+' / '+steps.length}</div>
+ <strong class="${v.miss?'badSignal':''}">${guide}</strong></div>
+ ${controls}
+ ${v.failed?'':s.untimed?'<div class="lineRole">No time limit</div>':'<div class="callTime"><i></i></div><output role="timer" aria-live="off"></output>'}
  </div>`
- const duration=v.phase?12500:16500
- lineUntil=performance.now()+duration;linePulse=0
  callBox.style.setProperty('--duration',duration+'ms')
- if(!v.failed)foley(v.phase?'hollow':'lostline')
- callBox.querySelector('button:enabled')?.focus({preventScroll:true})
+ callBox.style.setProperty('--elapsed',(lineUntil-now-duration)+'ms')
+ if(!v.failed){
+  if(freshStep)foley(v.phase?'hollow':'lostline')
+  else foley(v.miss?'approach':'tick')
+  if(!s.untimed)drawLineClock(lineUntil-now)
+ }
+ for(const btn of callBox.querySelectorAll('button'))btn.setAttribute('aria-describedby','lineGuide')
+ focusDefense(callBox.querySelector('button:enabled')||callBox)
+}
+function failLine(wrong=false){
+ s.line.failed=true
+ s.line.wrong=wrong
+ storySave()
+ effect('visitor')
 }
 function operateLine(who,action,beat,phase){
  const v=s.line
  if(me||!v||s.beat!==beat||v.phase!==phase||(!live&&status!=='Local'))return
  if(v.failed){
   if(who!==0||action!=='redial')return
-  v.failed=false;v.phase=0;v.attempt++
+  v.failed=false;v.wrong=false;v.phase=0;v.attempt++
+  resetSignal(v)
  }else{
-  if(action!=='cut'||lineScript()[phase][0]!==who)return
+  if(!s.untimed&&performance.now()>=lineUntil)return failLine()
+  const actor=lineScript()[phase][0]
+  if(live&&!v.sent){
+   if(action!=='signal'||who!==1-actor)return
+   v.sent=true
+   return storySave()
+  }
+  if(who!==actor||(action!=='cut1'&&action!=='cut2'))return
+  if(action!=='cut'+v.target){
+   if(v.miss)return failLine(true)
+   v.miss=true
+   return storySave()
+  }
   v.phase++;playCue('bar')
   if(v.phase>=lineScript().length){
    const first=v.kind==='voice'
@@ -100,6 +160,7 @@ function operateLine(who,action,beat,phase){
    else if(!s.untimed)breakIn('lineEcho')
    return
   }
+  resetSignal(v)
  }
  storySave()
 }
@@ -109,14 +170,31 @@ callBox.onclick=e=>{
  if(me)send({lineAct:k,beat:s.beat,phase:s.line.phase})
  else operateLine(0,k,s.beat,s.line.phase)
 }
+window.addEventListener('keydown',e=>{
+ if(callBox.hidden||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return
+ if(e.key==='Tab'){
+  const buttons=[...callBox.querySelectorAll('button:enabled')]
+  const i=buttons.indexOf(document.activeElement)
+  e.preventDefault()
+  const next=i<0?0:(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length
+  ;(buttons[next]||callBox).focus()
+ }else if(e.key==='1'||e.key==='2'){
+  e.preventDefault()
+  if(!e.repeat)callBox.querySelector('[data-lineact="cut'+e.key+'"]:enabled')?.click()
+ }else if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()
+ e.stopImmediatePropagation()
+},true)
+function drawLineClock(left){
+ const clock=callBox.querySelector('output')
+ if(clock)clock.textContent=Math.max(0,Math.ceil(left/1000))+' s'
+}
 setInterval(()=>{
  if(!s.line||callBox.hidden||s.line.failed||s.untimed)return
  const left=lineUntil-performance.now()
+ drawLineClock(left)
  if(left<5200&&!linePulse){linePulse=1;foley('approach');callBox.querySelector('.handset')?.classList.add('listening')}
  if(me||left>0)return
- s.line.failed=true
- storySave()
- effect('visitor')
+ failLine()
 },125)
 
 // The uninvited user drifts toward the decision on both desktops.
@@ -128,7 +206,7 @@ document.body.append(stranger)
 let nextWhisper=performance.now()+37000,lastWhisper='',silentBeat='',enteredAt=0,shadowToken=0
 function safeWhisper(){
  return s.long&&playing&&!!s.app&&!s.ending&&!s.line&&!draft&&!hunt&&!hall&&!joint()&&!document.hidden&&(live||status==='Local')&&
- !document.querySelector('#rupture,#strike,#flash:not([hidden]),dialog[open],.focusCheck')&&s.app===storyPage().app
+ !document.querySelector('#rupture,#strike,#flash:not([hidden]),dialog[open],.focusCheck,.payroll,#cups,.memoryTest')&&s.app===storyPage().app
 }
 function otherPointer(cue){
  if(!safeWhisper()||comfort.calm||cue.beat!==s.beat)return

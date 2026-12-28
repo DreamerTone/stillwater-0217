@@ -82,31 +82,107 @@ function lobby(message=''){
  <h1>After Hours</h1><p>One night. Two desktops. Somebody else has a copy of your conversation.</p>
  ${me?'':`<select id="mode" aria-label="Game mode"><option value="long">The Long Night · 45–60 min</option><option value="story">Original short story</option><option value="classic">Survival · Puzzle mode</option></select><div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
  <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host for two','host','primary')+button('Play locally','solo')}
- ${!me&&(saved()||saved("stillwater-story")||saved("stillwater-long"))?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume if this mode has a save</label>':''}</div>
+ ${me?'':'<label id="resumeBox" hidden></label>'}</div>
  <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
+ window.resumeLabel?.()
 }
 // Keep each WebRTC message small enough for tablet data channels.
 // PeerJS limits a JSON packet to 16,300 encoded bytes. Allow for
 // punctuation, multi-byte characters and the envelope around each part.
 const partSize=5000
 let chunks=[]
+// A connection starts with a regular save. Older guests never acknowledge
+// a revision, so they continue to receive complete, compatible snapshots.
+const storyLists=['log','files','route']
+let storyWire
+function resetStoryWire(){
+ clearTimeout(storyWire?.timer)
+ storyWire={rev:0,ack:0}
+}
+
+function packStory(m){
+ const w=storyWire, state=m.state
+ const fields=Object.keys(state)
+ // Keep serialized values because the host mutates arrays and flags in place.
+ const values=Object.fromEntries(fields.map(k=>[k,JSON.stringify(state[k])]))
+ const lengths=storyLists.map(k=>state[k].length)
+ const base=w.rev
+ const rev=++w.rev
+ let packet={...m,storyRev:rev}
+ if(base && w.ack===base && Object.keys(w.values).every(k=>values[k]!==undefined)){
+  const changes={}, append={}
+  let valid=true
+  for(const k of fields){
+   if(values[k]===w.values[k])continue
+   const i=storyLists.indexOf(k)
+   if(i<0){changes[k]=state[k];continue}
+   const n=w.lengths[i]
+   // Rewinds and any edits to old entries require a new snapshot.
+   if(lengths[i]<n || JSON.stringify(state[k].slice(0,n))!==w.values[k]){
+    valid=false
+    break
+   }
+   append[k]=state[k].slice(n)
+  }
+  if(valid)packet={storyRev:rev,storyBase:base,changes,append,names:m.names,ink:m.ink}
+ }
+ w.values=values
+ w.lengths=lengths
+ clearTimeout(w.timer)
+ // A lost final patch must recover even if neither player can act again.
+ // An outstanding update also forces the very next send to be a full save.
+ if(w.ack)w.timer=setTimeout(()=>{
+  if(w===storyWire && w.rev===rev && w.ack!==rev && conn?.open)send({state:s,names,ink})
+ },3000)
+ return packet
+}
+
+function receiveStory(m){
+ const w=storyWire
+ if(!me){
+  if(m.storyAck===w.rev){
+   clearTimeout(w.timer)
+   w.ack=w.rev
+  }
+  return false
+ }
+ if(!Number.isSafeInteger(m.storyRev)||m.storyRev<=w.rev)return false
+ if(m.storyBase!==undefined){
+  if(!w.raw||w.rev!==m.storyBase||!m.changes||!m.append)return false
+  m.state={...w.raw,...m.changes}
+  for(const k of storyLists){
+   if(!Object.hasOwn(m.append,k))continue
+   if(!Array.isArray(m.append[k])||!Array.isArray(w.raw[k]))return false
+   m.state[k]=w.raw[k].concat(m.append[k])
+  }
+ }
+ if(!m.state?.story||!Array.isArray(m.names))return false
+ // Keep the wire copy separate from the guest's sanitized, interactive view.
+ w.raw=m.state
+ w.rev=m.storyRev
+ send({storyAck:w.rev})
+ return true
+}
+
 function send(m){
  if(!conn?.open)return
  if(!m.state){
   if(m.clear||m.pos||m.scroll!=null)m.inkPage=inkPage()
   conn.send(m);return
  }
+ if(!me&&m.state.story)m=packStory(m)
  const body=JSON.stringify(m)
  if(body.length<partSize){conn.send(m);return}
- for(let i=0;i<body.length;i+=partSize)conn.send({part:body.slice(i,i+partSize),first:i===0,last:i+partSize>=body.length})
+ for(let i=0;i<body.length;i+=partSize)conn.send({index:i/partSize,part:body.slice(i,i+partSize),first:i===0,last:i+partSize>=body.length})
 }
 function start(){
  if(!me){
  names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
  const mode=$('#mode').value,story=mode!=='classic',long=mode==='long'
  const checkpoint=$('#resume')?.checked?saved(long?'stillwater-long':story?'stillwater-story':saveKey):null
- s={...(story?beginStory(long):fresh()),...checkpoint,owner:0,untimed:long&&comfort.untimed}
+ s={...(story?beginStory(long):fresh()),...checkpoint,pair:[...names],owner:0,untimed:long&&comfort.untimed}
  if(checkpoint&&s.story)recoverStory()
+ if(long)window.bookmarkNight?.()
  }
  playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render();if(!me&&status==='Local')resumeOutbox()
 }
@@ -149,7 +225,7 @@ function network(){
  })
  c.on('open',()=>{
  if(n!==attempt||live)return c.close()
- clearTimeout(timer);conn=c;live=true;status='Online'
+ clearTimeout(timer);resetStoryWire();conn=c;live=true;status='Online'
  if(me)firstStateTimer=setTimeout(()=>{if(c===conn)c.close()},15000)
  if(!me){
  if(s.story&&!s.ending){recoverStory();s.owner=storyPage().who;render()}
@@ -161,17 +237,19 @@ function network(){
  if(me&&typeof m.part==='string'){
  if(m.first)chunks=[]
  if(chunks.length>128||m.part.length>8000)return
+ if(m.index!==undefined&&m.index!==chunks.length){chunks=[];return}
  chunks.push(m.part)
  if(!m.last)return
  try{m=JSON.parse(chunks.join(''))}catch{return}
  chunks=[]
  }
+ if((m.storyRev!==undefined||m.storyAck!==undefined)&&!receiveStory(m))return
  if(me&&'intrusion' in m){displayDraft(m.intrusion);return}
  if(!me&&m.lineAct){operateLine(1,m.lineAct,m.beat,m.phase);return}
  if(!me&&draft&&m.allowDraft===draft.id&&draft.who===1){settleDraft(false);return}
  if(!me&&draft&&m.blockDraft===draft.id&&draft.who===1){settleDraft(true);return}
  if(!me&&Number.isInteger(m.pick)&&m.beat===s.beat){collectPick(1,m.pick);return}
- if(window.focusPacket?.(m)||window.cardsPacket?.(m))return
+ if(window.mugPacket?.(m)||window.focusPacket?.(m)||window.cardsPacket?.(m))return
  if(m.beat===s.beat&&Number.isFinite(m.scrubTo)&&s.owner!==me){scrub(m.scrubTo);return}
  if(me&&m.shadow){otherPointer(m.shadow);return}
  if(me&&m.cue){foley(m.cue);return}
@@ -189,7 +267,7 @@ function network(){
  if(me&&m.hands&&hunt?.id===m.id){hunt.hands=m.hands;hunt.held=m.hands.every(Boolean)?performance.now():0}
  if(!me&&m.defense)return defend(1,m.defense,m.id)
  if(Number.isFinite(m.needle)&&s.owner!==me)remoteNeedle=m.needle
- if(!me&&m.act&&s.owner===1&&(!s.story||m.beat===s.beat))action(m.act,m.value)
+ if(!me&&m.act&&!['storyRestart','storyNew','confirmNew'].includes(m.act)&&s.owner===1&&(!s.story||m.beat===s.beat))action(m.act,m.value)
  if(m.inkPage!==undefined&&m.inkPage!==inkPage())return
  if(m.stroke)receiveInk(m)
  if(m.clear){ink=[];paint()}
@@ -201,7 +279,7 @@ function network(){
  c.on('close',()=>{
  clearTimeout(iceTimer);clearTimeout(firstStateTimer)
  if(c!==conn||n!==attempt)return
- conn=null;chunks=[];live=false
+ resetStoryWire();conn=null;chunks=[];live=false
  status=me||!p.open?'Offline':'Waiting'
  if(!p.open)invite=''
  if(me&&!playing)return lobby('The connection closed. Check the host is online and try again.')
@@ -215,9 +293,10 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&enabled&&audio&&audio.state!=='running')audio.resume().catch(()=>{})
 })
 function toolbar(){
+ const both=joint()||(live&&window.cupsActive?.()&&!canLeaveMugs())||(live&&window.atTimecards?.()&&!canLeaveCards())
  const player=names[!live&&s.story&&!s.ending?storyPage().who:s.owner]
- tools.innerHTML=`<span>${live?'● ':''}${status} · ${joint()?'Both choose':player+' controls'}</span>`+
- (live?(!joint()&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
+ tools.innerHTML=`<span>${live?'● ':''}${status} · ${both?(s.beat==='fixshift'?'Both open':'Both choose'):player+' controls'}</span>`+
+ (live?(!both&&s.beat!=='borrowed'&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
  inkTools()
 }
@@ -281,7 +360,7 @@ function content(){
 
 let previousApp=''
 function render(){
- prepareArt(s);paintLine()
+ prepareArt(s);paintLine();window.besideYou?.()
  showHunt()
  mark=null
  if(s.story&&!ghost.hidden)ghost.hidden=true
@@ -310,6 +389,7 @@ function render(){
  }
  window.mountFocus?.()
  window.mountCards?.()
+ window.mountMugs?.()
  window.mountLayout?.()
  window.mountGallery?.()
  window.mountGuide?.()

@@ -1,6 +1,7 @@
 /* Frame each exposure in the existing app window. The face tag follows
    the image's centre line even when there are letterbox bars. */
 #rupture:not(.full):has(>.scene){
+ box-shadow:0 16px 50px #0207129e,0 0 0 100vmax rgb(2 7 18 / 45%);
  container-type:size;
  background:linear-gradient(155deg,#101d2b,#03060c 56%,#09111d)
 }

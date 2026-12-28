@@ -1,0 +1,121 @@
+// Help is local. Reading a tip never changes the shared window or checkpoint.
+;(() => {
+ const help = $('#help'), classic = help.onclick
+ const tip = document.createElement('span')
+ tip.id = 'guideTip'
+ tip.setAttribute('role','status')
+ $('header .spacer').append(tip)
+ const guide = document.createElement('dialog')
+ guide.id = 'gameGuide'
+ guide.setAttribute('aria-labelledby','guideTitle')
+ guide.innerHTML = `
+  <div class="guideTop"><h2 id="guideTitle">Stillwater help</h2><button autofocus>Done</button></div>
+  <div class="guideBody">
+   <p class="guideNow"></p>
+   <button id="guideReturn" hidden></button>
+   <details><summary>Joining a friend</summary>
+    <p>Enter both names and choose <b>Host for two</b>. Tap <b>Invite</b> to copy the link. Send it to your friend so they can open it and tap <b>Join</b>. Use a separate voice call to talk.</p>
+    <p>On one device, choose <b>Play locally</b>. Follow the name beside each choice. Pass the device or play both parts yourself.</p>
+   </details>
+   <details><summary>Texts and shared choices</summary>
+    <p>Online, only you see your possible replies. Tap one to send it immediately. Both of you see the sent text. The next speaker takes over automatically.</p>
+    <p>When <b>Both choose</b> appears, each of you picks once. Both answers appear together. On one device, hand it over after the first pick.</p>
+   </details>
+   <details><summary>Control, drawing and photos</summary>
+    <p>The name at the top shows who controls the desktop. In shared apps, <b>Pass</b> gives your friend control. The glowing app returns you to the story.</p>
+    <p>While watching, choose <b>Draw</b> to tap a dot or drag a line with your finger, Pencil or mouse. Both see the marks. Choose <b>Scroll</b> to read independently.</p>
+    <p>For a frame check, the watcher reads the clue aloud. The other player drags the slider or taps <b>Step</b>. The watcher taps <b>Mark frame</b>, then the controller taps <b>Freeze</b>. Alone, do both.</p>
+   </details>
+   <details><summary>Sound and time limits</summary>
+    <p>Tap <b>Sound off</b> on each device to turn sound on. Open <b>Access</b> for volume, captions, reduced scares or tap to hold.</p>
+    <p>In The Long Night the host can choose <b>No time limits for either player</b> in the lobby, including when resuming. During an alert, follow the prompts for your name. Help does not pause play.</p>
+    <button id="guideAccess">Open Access</button>
+   </details>
+   <details><summary>Saving and reconnecting</summary>
+    <p>Progress saves automatically in the host’s browser if storage is available. To continue, the host opens the game in the same browser, selects the same mode and leaves <b>Resume</b> checked.</p>
+    <p>Enter the same names in order. Host again and send a fresh invite, or choose local play. If the host is still connected, try <b>Retry</b> first.</p>
+    <button id="guideRestart" hidden>Restart story…</button>
+   </details>
+  </div>`
+ document.body.append(guide)
+ const back = $('#guideReturn'), restart = $('#guideRestart')
+ const ready = () => playing && (live || status === 'Local')
+ const busy = () => !!(hunt || hall || draft || (ready() && s.line))
+ const canAct = () => ready() && s.story && !s.ending && s.owner===me && !joint() && !busy()
+ function direction(){
+  if(!playing) return me ? 'Tap Join to connect. Turn sound on here if you want to hear the game.' : 'Playing on two devices? Host here and send an invite. Your friend opens your link.'
+  if(!ready()) return me ? 'Check that the host is online. Try reconnecting or ask for a fresh invite.' : 'Keep this tab open. When Invite appears, tap it and send the copied link to your friend.'
+  if(s.ending) return 'Open the transcript to look back at your conversation.'
+  if(!s.story) return 'The player in control can open Help for puzzle hints. You can draw or scroll while you wait.'
+  if(joint()) return live ? (choiceLocked ? 'Your answer is in. Wait for your friend to choose.' : 'Choose on your own screen. Both answers will appear together.') : 'Choose for '+names[soloFirst===null?0:1]+'. '+(soloFirst===null?'Then hand over the device or choose again yourself.':'Both answers appear after this pick.')
+  const step=storyPage(), watching=live && s.owner!==me
+  if(s.app!==step.app) return (watching?names[s.owner]+' can open ':'Open ')+step.app+' in the dock to continue.'
+  if(step.app==='Messages'){
+   if(!live) return 'Tap a reply to send it as '+names[step.who]+'. Follow the name as you switch roles.'
+   return watching ? names[s.owner]+' is choosing a text. You’ll see only the message they send.' : 'Only you see these replies. Tap one to send it to '+names[1-me]+'.'
+  }
+  if(window.focusActive?.() && !canLeaveFocus()) return !live?'Slide or step to a frame, then mark and freeze it.':watching?'Read your clue aloud. Tap Mark frame when the picture matches.':'Slide or step while your friend guides you. Tap Freeze once they mark the frame.'
+  if(watching) return names[s.owner]+' controls this window. Use Draw to point or Scroll to read. Ask them to tap Pass to swap.'
+  return live?'You control the shared window. Choose an action or tap Pass to let your friend decide.':'Follow the named player’s prompt. You can take both turns here.'
+ }
+ function update(){
+  guide.querySelector('.guideNow').textContent=direction()
+  back.hidden=!canAct() || s.app===storyPage().app
+  if(!back.hidden)back.textContent='Continue in '+storyPage().app+' →'
+  restart.hidden=!canAct() || s.app==='Reset story'
+ }
+ help.setAttribute('aria-controls',guide.id)
+ help.setAttribute('aria-haspopup','dialog')
+ help.onclick=()=>{
+  if(playing && !s.story && s.owner===me)return classic()
+  if(busy())return
+  update()
+  guide.showModal()
+  guide.scrollTop=0
+  help.setAttribute('aria-expanded','true')
+ }
+ guide.onclose=()=>help.setAttribute('aria-expanded','false')
+ guide.querySelector('.guideTop button').onclick=()=>guide.close()
+ guide.onclick=e=>{
+  if(e.target!==guide)return
+  const r=guide.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)guide.close()
+ }
+ for(const type of ['keydown','keyup'])guide.addEventListener(type,e=>e.stopPropagation())
+ $('#guideAccess').onclick=()=>{guide.close();$('#accessButton').click()}
+ back.onclick=()=>{guide.close();if(canAct())request('continueStory')}
+ restart.onclick=()=>{guide.close();if(canAct())request('storyRestart')}
+
+ // The tip occupies only unused menu-bar space. Never float it over an action.
+ let expiry, previous=''
+ const shown=new Set()
+ function clear(){clearTimeout(expiry);tip.textContent='';previous=''}
+ function suggest(id,text){
+  if(previous===id)return
+  clear()
+  if(shown.has(id))return
+  shown.add(id)
+  previous=id
+  tip.textContent=text
+  expiry=setTimeout(clear,12000)
+ }
+ function interrupt(){
+  if(!busy())return
+  clear()
+  if(guide.open)guide.close()
+ }
+ const urgent=new MutationObserver(interrupt)
+ for(const el of [panel,camera,outbox,callBox])urgent.observe(el,{attributes:true,attributeFilter:['hidden']})
+ window.mountGuide=()=>{
+  if(busy())return interrupt()
+  if(guide.open)update()
+  if(!ready()||!s.story||s.ending)return clear()
+  if(joint())return suggest('joint',live?'Both answers appear together.':'Take turns or choose for both.')
+  const step=storyPage()
+  if(s.app!==step.app)return suggest('return','Open the glowing app to continue.')
+  if(!live)return suggest('local','Follow the name or play both parts.')
+  if(step.app==='Messages')return s.owner===me?suggest('write','Only the text you send is shared.'):suggest('read','Wait for their text. Turns switch automatically.')
+  if(s.owner!==me)return suggest('watch','Draw to point. Scroll to read.')
+  suggest('share','Pass lets your friend take over.')
+ }
+})()

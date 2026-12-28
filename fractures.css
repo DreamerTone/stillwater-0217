@@ -1,0 +1,92 @@
+/* Keep the false photo and conversation in the user's current window.
+   Full-frame cuts share the existing cinema crop and scan lines. */
+#rupture:not(.full){
+ border-radius:14px;
+ border:1px solid #a0b8db5e;
+ box-shadow:0 16px 50px #0207129e;
+}
+#rupture{user-select:none;touch-action:none;isolation:isolate}
+body:has(#rupture) main>article{visibility:hidden}
+#rupture .swMark{
+ position:absolute;z-index:1;left:14px;bottom:14px;
+ padding:7px 12px;line-height:1.3;max-width:calc(100% - 28px);
+ font:500 clamp(13px,1.3vw,15px)/1.3 Consolas,monospace;
+ color:#f0f8ff;background:#071122e0;border:1px solid #aec5d347;
+ border-radius:6px;overflow-wrap:anywhere;
+}
+#rupture .swTag{
+ --tag:clamp(42px,6vw,72px);
+ left:50%;top:39%;bottom:auto;transform:translateX(-50%);
+ padding:5px 10px;background:#171713df;
+ color:#fdf3c3;border-color:#f6dd82bd;
+}
+#rupture .swTag:before{
+ content:"";position:absolute;bottom:calc(100% + 4px);left:50%;
+ transform:translateX(-50%);width:var(--tag);aspect-ratio:1;
+ box-shadow:0 0 0 1px #f7e79ae0,inset 0 0 0 1px #23200fb8;
+ border-radius:4px;
+}
+#rupture.swMail{
+ background:linear-gradient(135deg,#192b47,#071327 85%);
+ padding:18px 22px 24px;
+}
+#rupture .swChat{
+ width:100%;height:100%;text-align:left;line-height:1.4;
+ font-size:clamp(14px,1.4vw,16px);
+ display:flex;flex-direction:column;justify-content:center;align-items:start;
+}
+#rupture .swChat>span{
+ align-self:stretch;padding-bottom:12px;text-align:center;
+ border-bottom:1px solid #b6ccf130;font-weight:bold;
+}
+#rupture .swChat .bubble{margin-top:10px;margin-bottom:0;animation:none}
+#rupture .swChat .mine{align-self:flex-end}
+#rupture.swUndo{
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:14px;
+ background:radial-gradient(ellipse at 50% 40%,#162336,#01050a);
+}
+#rupture.swUndo .swMark{
+ position:relative;inset:auto;border:none;background:none;padding:0;
+ max-width:84%;text-align:center;
+}
+#rupture.swUndo .swDate{color:#b4d6dd;font-size:15px}
+#rupture.swUndo .swQuote{
+ font:normal clamp(20px,2vw,26px)/1.3 Georgia,serif;color:#f8eee8;
+}
+#rupture.swEcho .plate{filter:brightness(.65) saturate(.45)}
+#rupture.swClose .plate{transform-origin:72% 33%;transform:scale(1.65)}
+#rupture.swTide .plate{filter:brightness(.8)}
+#rupture.swSurface .plate{filter:saturate(.62) contrast(1.16)}
+/* On a portrait display, keep the narrow pool of light in the crop. */
+@media (max-aspect-ratio:6/5){
+ #rupture:is(.swDoor,.swClose) .plate[data-img="33"]{translate:-16% 0}
+}
+@media (prefers-reduced-motion:no-preference){
+ #rupture.swGlass .paneShot{animation:swContact .26s cubic-bezier(.07,.86,.18,1) both}
+ #rupture.swSink .plate{animation:swBelow .67s ease-in both}
+ #rupture.swDrop .plate{animation:swDrop .24s cubic-bezier(.16,.78,.25,1) both}
+ #rupture.swDoor .plate{transform-origin:73% 34%;animation:swDark 1.31s cubic-bezier(.54,.02,.91,.46) both}
+ #rupture.swEcho .plate{animation:swEcho .69s steps(5,end) both}
+}
+@keyframes swContact{
+ from{transform:scale(1.36);filter:blur(4px)}
+ to{transform:scale(1.02)}
+}
+@keyframes swBelow{
+ 0%{transform:translateY(-3%) scale(1.12)}
+ 100%{transform:translateY(7%) scale(1.21);filter:brightness(.06)}
+}
+@keyframes swDrop{
+ from{transform:translateY(-27%) scale(1.54) rotate(4deg)}
+ to{transform:translateY(-3%) scale(1.09) rotate(-1deg)}
+}
+@keyframes swDark{
+ 0%{transform:scale(1);filter:brightness(.8)}
+ 84%{transform:scale(1.42);filter:brightness(.45)}
+ 100%{transform:scale(2.48);filter:brightness(1.3)}
+}
+@keyframes swEcho{
+ from{clip-path:inset(49% 0 49%)}
+ to{clip-path:inset(0)}
+}

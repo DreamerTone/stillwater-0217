@@ -1,0 +1,45 @@
+.payroll{font:14px/1.35 system-ui,sans-serif;color:#a9eee6}
+.payPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0}
+.payStub{
+ --ink:#7d3428;--stock:#f4e4bf;
+ background:linear-gradient(115deg,#fff6,transparent 60%,#a56d2616),var(--stock);
+ color:#302918;border-radius:3px;padding:10px 12px 12px;overflow-wrap:anywhere;
+ box-shadow:0 2px 4px #03070f66,inset 0 0 0 1px #fff7
+}
+.payStub.ferry{--ink:#175956;--stock:#d5e5db}
+.payStub>b{
+ display:block;letter-spacing:1px;font:700 13px/1.3 'Courier New',monospace;
+ text-transform:uppercase;color:var(--ink);border-bottom:1px dashed currentColor;
+ padding-bottom:6px;margin-bottom:7px
+}
+.payTime{font:700 15px/1.2 'Courier New',monospace;letter-spacing:1px;color:var(--ink)}
+.payFace i{display:block;font:italic 21px/1.3 Georgia,serif;color:#193b62;padding:1px 0}
+.matched .payFace i{text-decoration:underline solid #a33127aa;text-underline-offset:2px}
+.payFace span{display:block;font-size:12px;color:var(--ink);margin:3px 0}
+.payFace q{display:block;font:15px/1.3 Georgia,serif}
+.payHold{font-size:14px;color:var(--ink);padding:12px 0}
+body.long main section .payroll button{
+ position:relative;z-index:1;pointer-events:auto;min-height:44px;
+ width:100%;padding:6px;background:var(--ink);border:0;color:white;font-size:15px
+}
+body.long main section .payroll button:focus-visible{outline:2px solid white;outline-offset:-4px}
+.long .payroll+.sheet{padding:10px 12px;font-size:16px;line-height:1.35;margin:8px 0 0}
+.payroll+.sheet[hidden]{display:none}
+@media(max-height:830px) and (min-width:600px){
+ .swWindow .swPane:has(.payroll) h2{font-size:19px;margin:3px 0}
+ .swWindow .swPane:has(.payroll){padding-block:9px}
+ .payPair{margin:5px 0}
+ .payStub{padding-block:7px}
+ .payStub>b{padding-bottom:4px;margin-bottom:5px}
+ .payTime,.payFace i{display:inline-block;vertical-align:middle}
+ .payFace i{font-size:18px;margin-left:11px}
+ .long .payroll+.sheet{margin-top:5px;padding-block:8px}
+}
+@media(max-width:500px){
+ .payPair{gap:6px}.payStub{padding:8px}.payTime{letter-spacing:0;font-size:13px}
+ .payStub>b{font-size:12px;letter-spacing:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .payFace{animation:cardInk .32s ease-out both}
+ @keyframes cardInk{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+}

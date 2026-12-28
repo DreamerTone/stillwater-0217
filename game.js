@@ -12,60 +12,35 @@ function tone(freq,duration=.3,delay=0,vol=.05){
  if(!enabled)return
  const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
  o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
- o.connect(g).connect(audio.destination);o.start(t);o.stop(t+duration)
+ o.connect(g).connect(comfortOutput());o.start(t);o.stop(t+duration)
 }
 $('#sound').onclick=()=>{
  const Engine=window.AudioContext||window.webkitAudioContext
  try{audio??=new Engine()}catch{$('#sound').textContent='Audio unavailable';return}
  enabled=!enabled
- if(enabled){audio.resume();tone(440);tone(660,.6,.1)}else audio.suspend()
+ if(enabled){audio.resume();tone(440);tone(660,.6,.1)}else {silenceFoley();audio.suspend()}
  $('#sound').textContent=enabled?'Sound on':'Sound off'
 }
 
 
 // Both pre-rendered encounters run on the same 20 fps clock as the Blender scene.
-function loadTake(prefix,total){
- return Array.from({length:total},(_,i)=>{
-  const image=new Image()
-  image.decoding='async'
-  image.alt=''
-  image.draggable=false
-  image.src=prefix+String(i+1).padStart(4,'0')+'.jpg?v=8'
-  return image
- })
-}
 const guestFrames=loadTake('f',22)
 let flashRun=0
-function playTake(target,pics,impact,sound,active,done){
- const start=performance.now()
- let struck=false,previous=-1
- function tick(now){
-  if(!active())return
-  const i=Math.max(0,Math.floor((now-start)/50))
-  if(i>=pics.length){done();return}
-  if(i!==previous){
-   previous=i
-   if(!struck&&i>=impact-1){struck=true;foley(sound)}
-   const img=pics[i]
-   if(img.complete&&img.naturalWidth)target.replaceChildren(img)
-  }
-  requestAnimationFrame(tick)
- }
- requestAnimationFrame(tick)
-}
 function noise(sec,vol){
  if(!enabled)return
  let b=audio.createBuffer(1,audio.sampleRate*sec,audio.sampleRate),v=b.getChannelData(0)
  for(let i=0;i<v.length;i++)v[i]=(Math.random()-.5)*vol*(1-i/v.length)
- let a=audio.createBufferSource();a.buffer=b;a.connect(audio.destination);a.start()
+ let a=audio.createBufferSource();a.buffer=b;a.connect(comfortOutput());a.start()
 }
 function fx(id){
+ captionCue(id)
  const box=$('#flash')
  if(/^note[0-2]$/.test(id)){tone([220,330,494][+id.at(-1)]);return}
  if(id==='switch'){tone(132,.13);noise(.06,.08);return}
  if(id==='tape')return playTape()
  if(id==='knock'){for(let i of [0,.33,1.4])tone(83,.22,i,.17);return}
  if(id==='ping'){tone(620);tone(775,.4,.11);return}
+ if(comfort.calm)return comfortStill()
  const token=++flashRun,active=()=>token===flashRun&&!box.hidden
  box.replaceChildren()
  box.hidden=false
@@ -83,12 +58,16 @@ function fx(id){
   box.hidden=true;box.replaceChildren();box.classList.remove('guest')
  }
 }
-function scene(i){return `<div class="scene s${i%4}" style="${i>=4?'background-image:url(trip.png)':''}"></div>`}
+function scene(i){return `<div class="scene s${i%4}" style="${i>=4?'background-image:url(trip.jpg?v=9)':''}"></div>`}
 function button(label,act,cls=''){return `<button class="${cls}" data-act="${act}">${label}</button>`}
 const hash=new URLSearchParams(location.hash.slice(1))
 const clean=s=>String(s||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)
 let names=[clean(hash.get('a'))||'Player 1',clean(hash.get('b'))||'Player 2']
 const room=hash.get('join'),me=room?1:0
+window.addEventListener('hashchange',()=>{
+ const incoming=new URLSearchParams(location.hash.slice(1)).get('join')
+ if(me&&!live&&incoming&&incoming!==room)location.reload()
+})
 let peer,conn,live=false,playing=false,invite='',status='',ink=[],timer,mark,attempt=0
 const fresh=()=>({...newTasks(),level:0,app:'Messages',owner:0,photo:0,entry:'',error:'',hint:0,big:false,x:0,y:0,scroll:0,ending:'',heard:false,seen:false,lights:327})
 let s=fresh()
@@ -107,36 +86,49 @@ function lobby(message=''){
  <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
 }
 // Keep each WebRTC message small enough for tablet data channels.
+// PeerJS limits a JSON packet to 16,300 encoded bytes. Allow for
+// punctuation, multi-byte characters and the envelope around each part.
+const partSize=5000
 let chunks=[]
 function send(m){
  if(!conn?.open)return
- if(!m.state){conn.send(m);return}
+ if(!m.state){
+  if(m.clear||m.pos||m.scroll!=null)m.inkPage=inkPage()
+  conn.send(m);return
+ }
  const body=JSON.stringify(m)
- if(body.length<8000){conn.send(m);return}
- for(let i=0;i<body.length;i+=8000)conn.send({part:body.slice(i,i+8000),first:i===0,last:i+8000>=body.length})
+ if(body.length<partSize){conn.send(m);return}
+ for(let i=0;i<body.length;i+=partSize)conn.send({part:body.slice(i,i+partSize),first:i===0,last:i+partSize>=body.length})
 }
 function start(){
  if(!me){
  names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
  const mode=$('#mode').value,story=mode!=='classic',long=mode==='long'
  const checkpoint=$('#resume')?.checked?saved(long?'stillwater-long':story?'stillwater-story':saveKey):null
- s={...(story?beginStory(long):fresh()),...checkpoint,owner:0}
+ s={...(story?beginStory(long):fresh()),...checkpoint,owner:0,untimed:long&&comfort.untimed}
+ if(checkpoint&&s.story)recoverStory()
  }
- playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render()
+ playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render();if(!me&&status==='Local')resumeOutbox()
 }
 function network(){
  const n=++attempt
+ peer?.destroy()
+ conn=null;chunks=[];invite=''
  if(typeof Peer==='undefined'){status='Network unavailable';return toolbar()}
  status='Connecting…'
  peer=new Peer()
  let p=peer
  const fail=()=>{
- if(n!==attempt||live)return
+ if(n!==attempt||live||status==='Offline')return
+ clearTimeout(timer);invite=''
  status='Offline';if(me&&!playing)lobby('Could not connect. Check that the host is online and try again.')
  else toolbar()
  }
  clearTimeout(timer);timer=setTimeout(fail,18000)
- p.on('error',fail)
+ // A signaling outage does not end an established data channel.
+ // Without a signaling connection the old invite cannot accept a guest.
+ p.on('error',()=>{if(me||!p.open)fail()})
+ p.on('disconnected',fail)
  p.on('open',id=>{
  if(n!==attempt)return
  if(me){attach(p.connect(room,{reliable:true,serialization:'json'}));return}
@@ -146,12 +138,22 @@ function network(){
  })
  p.on('connection',c=>{if(me||live||n!==attempt)c.close();else attach(c)})
  function attach(c){
+ let iceTimer,firstStateTimer
+ c.on('iceStateChanged',state=>{
+  clearTimeout(iceTimer)
+  // Give network changes a grace period. PeerJS leaves disconnected
+  // channels open until ICE fails, which can keep a sleeping tablet's seat.
+  if(state==='disconnected')iceTimer=setTimeout(()=>{
+   if(c===conn&&c.peerConnection?.iceConnectionState==='disconnected')c.close()
+  },15000)
+ })
  c.on('open',()=>{
  if(n!==attempt||live)return c.close()
  clearTimeout(timer);conn=c;live=true;status='Online'
+ if(me)firstStateTimer=setTimeout(()=>{if(c===conn)c.close()},15000)
  if(!me){
- if(s.story&&!s.ending){s.owner=storyPage().who;render()}
- send({state:s,names,ink});publishHunt();toolbar();tone(550)
+ if(s.story&&!s.ending){recoverStory();s.owner=storyPage().who;render()}
+ send({state:s,names,ink});publishHunt();toolbar();tone(550);resumeOutbox()
  }
  })
  c.on('data',m=>{
@@ -165,12 +167,16 @@ function network(){
  chunks=[]
  }
  if(me&&'intrusion' in m){displayDraft(m.intrusion);return}
+ if(!me&&m.lineAct){operateLine(1,m.lineAct,m.beat,m.phase);return}
+ if(!me&&draft&&m.allowDraft===draft.id&&draft.who===1){settleDraft(false);return}
  if(!me&&draft&&m.blockDraft===draft.id&&draft.who===1){settleDraft(true);return}
  if(!me&&Number.isInteger(m.pick)&&m.beat===s.beat){collectPick(1,m.pick);return}
+ if(window.focusPacket?.(m)||window.cardsPacket?.(m))return
  if(m.beat===s.beat&&Number.isFinite(m.scrubTo)&&s.owner!==me){scrub(m.scrubTo);return}
+ if(me&&m.shadow){otherPointer(m.shadow);return}
  if(me&&m.cue){foley(m.cue);return}
  if(me&&m.fracture){fracture(m.fracture);return}
- if(me&&m.state){if(m.state.beat!==s.beat)clearVote();names=m.names.map(clean)
+ if(me&&m.state){clearTimeout(firstStateTimer);if(!playing||m.state.beat!==s.beat)clearVote();names=m.names.map(clean)
  // Keep saved or transmitted story lines as plain text inside the markup.
  s=JSON.parse(JSON.stringify(m.state).replaceAll('<','&lt;').replaceAll('>','&gt;'))
  for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
@@ -184,25 +190,36 @@ function network(){
  if(!me&&m.defense)return defend(1,m.defense,m.id)
  if(Number.isFinite(m.needle)&&s.owner!==me)remoteNeedle=m.needle
  if(!me&&m.act&&s.owner===1&&(!s.story||m.beat===s.beat))action(m.act,m.value)
- if(Array.isArray(m.stroke)&&m.stroke.length===4&&m.stroke.every(Number.isFinite)&&s.owner===me)draw(m.stroke)
+ if(m.inkPage!==undefined&&m.inkPage!==inkPage())return
+ if(m.stroke)receiveInk(m)
  if(m.clear){ink=[];paint()}
  if(me&&m.fx)fx(m.fx)
  if(m.edit!==undefined&&s.owner!==me)edit(m.edit)
  if(Array.isArray(m.pos)&&s.owner!==me)position(...m.pos)
- if(m.scroll!=null&&s.owner!==me)scrollToPart(m.scroll)
+ if(m.scroll!=null&&s.owner!==me)followInkScroll(m.scroll)
  })
  c.on('close',()=>{
- if(c!==conn)return
- live=false;dropDraft();clearVote();clearCamera();hunt=null;heat=0;showHunt();status=me?'Offline':'Waiting';s.owner=0;render()
+ clearTimeout(iceTimer);clearTimeout(firstStateTimer)
+ if(c!==conn||n!==attempt)return
+ conn=null;chunks=[];live=false
+ status=me||!p.open?'Offline':'Waiting'
+ if(!p.open)invite=''
+ if(me&&!playing)return lobby('The connection closed. Check the host is online and try again.')
+ dropDraft();clearVote();clearCamera();hunt=null;heat=0;showHunt();s.owner=0;render()
  })
  c.on('error',fail)
  }
 }
+// Resume only audio the player explicitly enabled before switching apps.
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&enabled&&audio&&audio.state!=='running')audio.resume().catch(()=>{})
+})
 function toolbar(){
- const player=names[s.owner]
- tools.innerHTML=`<span>${live?'● ':''}${status} · ${joint()?'Both choose':player+(s.owner===me?' controls':' controls · draw')}</span>`+
+ const player=names[!live&&s.story&&!s.ending?storyPage().who:s.owner]
+ tools.innerHTML=`<span>${live?'● ':''}${status} · ${joint()?'Both choose':player+' controls'}</span>`+
  (live?(!joint()&&s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
+ inkTools()
 }
 function sync(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch{};send({state:s,names,ink});render()}
 function effect(id){fx(id);send({fx:id})}
@@ -264,8 +281,10 @@ function content(){
 
 let previousApp=''
 function render(){
+ prepareArt(s);paintLine()
  showHunt()
  mark=null
+ if(s.story&&!ghost.hidden)ghost.hidden=true
  toolbar()
  document.body.classList.toggle('duo',joint())
  document.body.classList.toggle('long',!!s.long)
@@ -276,7 +295,7 @@ function render(){
  dock.innerHTML=Object.keys(art).map(k=>`<button title="${k}" aria-label="${k}" data-act="${k}" class="${s.app===k?'active':''} ${s.story&&!s.ending&&storyPage().app===k?'guide':''}">${icon(k)}</button>`).join('')
  main.innerHTML=s.app?`<article class="glass ${s.big?'big':''}"><div class="bar"><div class="lights"><button aria-label="Close" data-act="close"></button><button aria-label="Minimize" data-act="close"></button><button aria-label="Zoom" data-act="zoom"></button></div>${s.app}</div><section>${content()}</section><canvas width="1000" height="1000"></canvas></article>`:''
  if(!s.app)return
- if(previousApp===s.app)$('article').style.animation='none';previousApp=s.app;position(s.x,s.y);paint();scrollToPart(s.scroll)
+ if(previousApp===s.app)$('article').style.animation='none';previousApp=s.app;position(s.x,s.y);paint();scrollToPart(s.scroll);mountInk()
  $('section').onscroll=e=>{
  if(s.owner!==me)return
  let el=e.target;s.scroll=el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight);send({scroll:s.scroll})
@@ -289,6 +308,11 @@ function render(){
  pane.innerHTML='<div class="waitFor">Waiting for your friend. '+(me?'Reconnect to the host.':'Tap Invite when it appears above, then send the link to '+names[1]+'.')+'</div>'
  }
  }
+ window.mountFocus?.()
+ window.mountCards?.()
+ window.mountLayout?.()
+ window.mountGallery?.()
+ window.mountGuide?.()
  if($('#entry'))$('#entry').oninput=e=>{edit(e.target.value);send({edit:s.entry})}
 }
 function position(x,y){
@@ -300,13 +324,6 @@ function position(x,y){
 window.onresize=()=>position(s.x,s.y)
 function scrollToPart(v){s.scroll=v;let el=$('section');if(el)el.scrollTop=v*(el.scrollHeight-el.clientHeight)}
 function edit(v){s.entry=String(v).replace(/[^a-z0-9]/gi,'').slice(0,8);if($('#entry'))$('#entry').value=s.entry}
-function paint(){let el=$('canvas');if(!el)return;el.getContext('2d').clearRect(0,0,1000,1000);ink.forEach(line)}
-function line([x,y,u,v]){
- let el=$('canvas');if(!el)return
- let ctx=el.getContext('2d');if(x===u&&y===v){ctx.fillStyle='#66fff0';ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill();return}
- ctx.strokeStyle='#66fff0';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
-}
-function draw(seg){if(ink.length>=1100){ink.splice(0,400);paint()}ink.push(seg);line(seg)}
 function openApp(k){s.app=k;s.x=s.y=s.scroll=0;s.error='';ink=[]}
 function next(){
  s.level++;if(s.level===1)quiet=performance.now()+7000;s.entry='';s.hint=0;openApp('Messages')
@@ -318,7 +335,7 @@ function next(){
  }
 }
 function action(a,v){
- if(hunt||typeof a!=='string')return
+ if(s.line||hunt||typeof a!=='string')return
  if(hall&&['keep','leave'].includes(a))return
  if(draft){if(queuedReply===null&&/^reply[0-2]$/.test(a))queuedReply=+a.at(-1);return}
  if(!s.story)observeOpen(a)
@@ -365,7 +382,7 @@ function action(a,v){
 }
 function effectPitch(i){effect('note'+i)}
 function request(a,v){
- if(!playing||s.owner!==me||hunt)return
+ if(!playing||s.owner!==me||hunt||s.line)return
  if(draft&&/^reply[0-2]$/.test(a)){
  const pane=$('.storyActions')
  if(pane)pane.innerHTML='<small>Waiting for the outbox…</small>'
@@ -375,8 +392,8 @@ function request(a,v){
 document.onclick=async e=>{
  const a=e.target.closest('[data-act]')?.dataset.act
  if(a==='host'||a==='solo'){status=a==='solo'?'Local':'Connecting…';start();if(a==='host')network();return}
- if(a==='join'){$('#feedback').textContent='Connecting…';network();return}
- if(a==='retry'){peer?.destroy();network();toolbar();return}
+ if(a==='join'){if(status==='Connecting…'||live)return;$('#feedback').textContent='Connecting…';network();return}
+ if(a==='retry'){network();toolbar();return}
  if(a==='invite'){try{await navigator.clipboard.writeText(invite);e.target.textContent='Copied!'}catch{prompt('Copy this link',invite)}return}
  if(a==='clear'){ink=[];paint();send({clear:true});return}
  if(a&&(a==='erase'||/^digit[0-9]$/.test(a))&&s.owner===me&&!hunt&&$('#entry')){
@@ -390,37 +407,6 @@ document.onclick=async e=>{
 }
 $('#help').onclick=()=>request('Help')
 document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='entry')request('unlock');if(e.key==='Escape')request('close')}
-function point(e){let r=$('canvas').getBoundingClientRect();return [Math.round((e.clientX-r.left)*1000/r.width),Math.round((e.clientY-r.top)*1000/r.height)]}
-document.onpointerdown=e=>{
- if(hunt||e.button!==0||!e.isPrimary||mark&&e.pointerType!=='pen')return
- if(e.target.matches('canvas')&&s.owner!==me)mark={pt:point(e)}
- else if(e.target.matches('.bar')&&playing&&s.owner===me)mark={x:e.clientX/innerWidth-s.x,y:e.clientY/innerHeight-s.y}
- else return
- mark.id=e.pointerId
- e.preventDefault()
- e.target.setPointerCapture(e.pointerId)
-}
-function inkPoint(e){
- const pt=point(e)
- if(Math.hypot(pt[0]-mark.pt[0],pt[1]-mark.pt[1])<3)return
- const stroke=[...mark.pt,...pt];draw(stroke);send({stroke});mark.pt=pt;mark.moved=true
-}
-document.onpointermove=e=>{
- if(mark?.id!==e.pointerId||!$('canvas'))return
- if(mark.pt)inkPoint(e)
- else{position(e.clientX/innerWidth-mark.x,e.clientY/innerHeight-mark.y);send({pos:[s.x,s.y]})}
-}
-document.onpointerup=e=>{
- if(mark?.id!==e.pointerId)return
- if(mark.pt&&$('canvas')){
- inkPoint(e)
- if(!mark.moved){const stroke=[...mark.pt,...mark.pt];draw(stroke);send({stroke})}
- }
- mark=null
-}
-document.onpointercancel=document.onlostpointercapture=e=>{if(mark?.id===e.pointerId)mark=null}
-window.addEventListener('blur',()=>mark=null)
-
 setInterval(()=>{
  if(!enabled||!playing||s.long||s.ending||hall||breachAt||$('#strike'))return
  const pitch=[98,110,82,55,49,46,41][s.level]

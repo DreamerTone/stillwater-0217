@@ -1,0 +1,36 @@
+/* The menu hint clips to its own flex slot even at large text sizes. */
+header .spacer:has(#guideTip){min-width:0;overflow:hidden;container-type:inline-size;text-align:center}
+#guideTip{display:block;pointer-events:none;color:#abf9e9;font-size:13px;line-height:16px;max-height:32px;text-wrap:balance}
+@container (max-width:240px){#guideTip{display:none}}
+#help[aria-expanded=true]{color:#8ef3dc}
+#gameGuide{
+ position:fixed;inset:42px auto auto 14px;margin:0;padding:0;
+ width:min(432px,calc(100vw - 28px));max-width:none;
+ max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);
+ border-radius:14px;border:1px solid #7195b4;
+ color:#eff7ff;background:#09162b;font:inherit;
+ box-shadow:inset 0 1px #e3f5ff30,0 18px 55px #010618ab;
+ overflow:auto;overscroll-behavior:contain
+}
+#gameGuide::backdrop{background:#030a1f66}
+#gameGuide :focus-visible{outline:2px solid #91ffe3;outline-offset:2px}
+.guideTop{position:sticky;top:0;z-index:1;background:#132747;display:flex;align-items:center;justify-content:space-between;padding:7px 16px 7px 20px;border-bottom:1px solid #3a5176}
+#guideTitle{margin:0;font-size:19px}
+#gameGuide button{min-height:44px;padding:6px 13px;background:#1a3654;border:1px solid #6389a5;font-size:14px}
+#gameGuide button:hover{background:#295074}
+#gameGuide .guideTop button{color:#0e2e33;font-weight:bold;background:#8ef3dc;border-color:transparent}
+.guideBody{padding:0 19px 6px}
+.guideNow{margin:16px 0;color:#abf5e3;overflow-wrap:anywhere}
+#guideReturn{margin-bottom:14px}
+.guideBody details{border-top:1px solid #314661}
+.guideBody summary{cursor:pointer;min-height:48px;padding:14px 0;line-height:1.4;font-weight:bold}
+.guideBody summary::marker{color:#8ef3dc}
+.guideBody summary:hover,.guideBody details[open] summary{color:#8ef3dc}
+.guideBody details p{color:#cbdcf1;font-size:14px;line-height:1.5}
+.guideBody b{color:#fff}
+.guideBody details button{margin-bottom:14px}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.stillMotion) #gameGuide[open]{animation:guideIn .16s ease-out}
+ html:not(.stillMotion) #guideTip:not(:empty){animation:guideIn .25s ease-out}
+}
+@keyframes guideIn{from{opacity:0;transform:translateY(-3px)}}

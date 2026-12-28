@@ -124,6 +124,8 @@ function storySave(){
 function storyAdvance(index){
  const step=storyPage(),choice=step?.choices[index]
  if(!choice||s.app!==step.app||hall||hunt)return
+ if(typeof canLeaveCards==="function"&&!canLeaveCards())return
+ if(typeof canLeaveFocus==="function"&&!canLeaveFocus())return
  const [line,destination,tag]=choice
  const next=through(s,destination)
  recordChoice(step,index,next)
@@ -133,7 +135,7 @@ function storyAdvance(index){
  s.log.push([speaker,line])
  }else{
  if(step.pic==='sound'&&!s.long)effect('knock')
- s.files.push([step.title,line,step.pic,step.body,step.app])
+ s.files.push([step.title,line,step.pic,step.body,step.app,step.cue||null])
  s.log.push([speaker,'↗ '+line+' · '+step.title,true])
  }
  if(tag){const [k,v]=tag.split('=');s.flags[k]=v}
@@ -164,7 +166,9 @@ function storyAdvance(index){
  const dest=storyPage()
  s.owner=live?dest.who:0
  openApp(dest.app)
+ if(typeof armLine==='function')armLine(next)
  storySave()
+ if(s.line)return
  if(next==='guard')startCamera()
  else if(next==='hide')startHunt(2)
  else if(next==='powertrial')startHunt(1)
@@ -182,7 +186,7 @@ function storyAdvance(index){
 function storyHandle(a){
  if(a==='transcript'&&s.ending){openApp(s.app==='Ending'?'Messages':'Ending');storySave();return}
  if(hall||specialStoryAction(a))return
- if(a==='storyNew'){clearCamera();clearVote();s=beginStory(s.long);ink=[];storySave();return}
+ if(a==='storyNew'){clearCamera();clearVote();s={...beginStory(s.long),untimed:!!s.untimed};ink=[];storySave();return}
  if(s.ending)return
  if(a==='storyRestart'){openApp('Reset story');storySave();return}
  if(/^reply[0-2]$/.test(a)){storyAdvance(+a.at(-1));return}
@@ -195,12 +199,12 @@ function storyHandle(a){
  else if(a==='close')openApp('')
  else if(Object.hasOwn(art,a)||a==='Help')openApp(a)
  else if(a==='history'){s.history=!s.history;s.scroll=0}
- else if(a==='replay'){effect('knock');return}
+ else if(a.startsWith('replay')){effect('knock');return}
  else return
  storySave()
 }
-function attachment(pic){
- if(pic==='sound')return '<div class="wave">'+Array.from({length:46},(_,i)=>`<i style="height:${8+(i*17%38)}px"></i>`).join('')+'</div>'+button('▶ Play signal','replay')
+function attachment(pic,index=""){
+ if(pic==='sound')return '<div class="wave">'+Array.from({length:46},(_,i)=>`<i style="height:${8+(i*17%38)}px"></i>`).join('')+'</div>'+button('▶ Play signal','replay'+index)
  if(pic>=40)return paneShot(pic-40)
  if(pic>=20)return photoPlate(pic)
  if(pic>=8)return corridor(pic-8)
@@ -230,7 +234,7 @@ function storyView(){
  html+=`<h2>${step.title}</h2>${step.type==="L"?scanView(step):attachment(step.pic)}<p class="${s.app==='Notes'?'sheet':'storyText'}">${step.body}</p>`
  }else{
  const files=s.files.filter(t=>s.app==='Archive'||t[4]===s.app)
- html+=files.length?files.slice().reverse().map(([title,line,pic,body])=>`<h2>${title}</h2>${attachment(pic)}<p class="storyText">${body}</p><small>${line}</small>`).join(''):'<p>No shared files yet.</p>'
+ html+=files.length?files.slice().reverse().map((file)=>{const [title,line,pic,body]=file;return `<h2>${title}</h2>${attachment(pic,s.files.indexOf(file))}<p class="storyText">${body}</p><small>${line}</small>`}).join(''):'<p>No shared files yet.</p>'
  }
  if(!active)return '<div class="return">'+back+'</div>'+html
  if(hall)return html+'<p>Use the Hall 03 window.</p>'

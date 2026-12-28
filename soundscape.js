@@ -1,20 +1,46 @@
-
 // Local Web Audio instruments. No microphone, samples or network service required.
 let mix,grain,lastPage='',lastPulse=0,cutCounter=0,track=[],quietUntil=0
+const sounding=new Set()
+let impactVariant=0
 function mixBus(){
- if(mix)return mix
+ if(mix&&mix.context===audio)return mix
  mix=audio.createDynamicsCompressor()
- mix.threshold.value=-19;mix.knee.value=11;mix.ratio.value=8
- mix.attack.value=.003;mix.release.value=.19
- mix.connect(audio.destination)
+ mix.threshold.value=-20;mix.knee.value=10;mix.ratio.value=7
+ mix.attack.value=.003;mix.release.value=.18
+ mix.connect(comfortOutput())
  grain=audio.createBuffer(1,Math.floor(audio.sampleRate*4),audio.sampleRate)
  const d=grain.getChannelData(0)
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
  return mix
 }
-function layer(kind,start,len,hz,end,volume,pan=0,attack=.01,q=1){
+// One envelope per complete gesture, including all its delayed notes.
+function gesture(id,replay=false){
+ const bus=mixBus(),out=audio.createGain(),now=audio.currentTime
+ out.connect(bus)
+ const group={id,out,now,replay,sources:new Set()}
+ if(replay){
+  out.gain.setValueAtTime(0,now)
+  out.gain.linearRampToValueAtTime(1,now+.03)
+ }
+ return group
+}
+function stopGesture(group,fade){
+ sounding.delete(group)
+ const {out,now,replay,sources}=group,t=out.context.currentTime
+ const level=replay?Math.min(1,(t-now)/.03):1
+ out.gain.cancelScheduledValues(t)
+ out.gain.setValueAtTime(level,t)
+ out.gain.linearRampToValueAtTime(0,t+fade)
+ for(const source of sources)source.stop(t+fade+.002)
+ if(!fade)out.disconnect()
+}
+function silenceFoley(){
+ for(const group of sounding)stopGesture(group,0)
+}
+function layer(kind,start,len,hz,end,volume,pan=0,attack=.01,q=1,group){
  if(!enabled||!audio||document.hidden)return
- const bus=mixBus(),t=audio.currentTime+start
+ group??=gesture('room')
+ const t=group.now+start
  const gain=audio.createGain(),spatial=audio.createStereoPanner?.()
  const hiss=kind==='air',src=hiss?audio.createBufferSource():audio.createOscillator()
  const filter=audio.createBiquadFilter()
@@ -24,136 +50,365 @@ function layer(kind,start,len,hz,end,volume,pan=0,attack=.01,q=1){
  const freq=hiss?filter.frequency:src.frequency
  freq.setValueAtTime(hz,t);freq.exponentialRampToValueAtTime(end,t+len)
  gain.gain.setValueAtTime(.00001,t)
- gain.gain.exponentialRampToValueAtTime(volume,t+attack)
+ // Keep a little body under each transient before rolling off to silence.
+ gain.gain.linearRampToValueAtTime(volume,t+attack)
+ gain.gain.exponentialRampToValueAtTime(volume*.19,t+attack+(len-attack)*.46)
  gain.gain.exponentialRampToValueAtTime(.00001,t+len)
  src.connect(filter).connect(gain)
- if(spatial){spatial.pan.value=pan;gain.connect(spatial).connect(bus)}else gain.connect(bus)
- src.start(t);src.stop(t+len+.02)
+ if(spatial){spatial.pan.value=pan;gain.connect(spatial).connect(group.out)}else gain.connect(group.out)
+ sounding.add(group)
+ group.sources.add(src)
+ src.onended=()=>{
+  group.sources.delete(src)
+  if(!group.sources.size){sounding.delete(group);group.out.disconnect()}
+ }
+ if(hiss)src.start(t,Math.random()*grain.duration)
+ else src.start(t)
+ src.stop(t+len+.02)
 }
 function foley(id){
- if(!enabled)return
- const air=(...a)=>layer('air',...a),hum=(...a)=>layer('sine',...a),wire=(...a)=>layer('sawtooth',...a)
+ if(typeof id!=='string')return
+ const replay=id.startsWith('tape:')
+ if(replay)id=id.slice(5)
+ captionCue(id)
+ if(!enabled||!audio||document.hidden)return
+ const still=id==='blackout'||id==='silence'||id==='listen'||id==='still'
+ const strike=['hit','seize','bite','breach'].includes(id)
+ // Clear delayed steps as well as audible tails. A replay owns the foreground.
+ for(const old of sounding){
+  if(replay||old.replay||still||strike||old.id===id)stopGesture(old,.03)
+ }
+ const group=gesture(id,replay)
+ const rest=ms=>{quietUntil=Math.max(quietUntil,performance.now()+ms)}
+ if(replay)rest(5400)
+ if(strike)rest(3200)
+ function voice(type){
+  return (t,d,f,g,v,p=0,a=.01,q=1)=>layer(type,t,d,f,g,v,p,a,q,group)
+ }
+ const air=voice('air'),hum=voice('sine'),wire=voice('triangle')
  function thud(t,p,v=1){
-  hum(t,.34,137,42,.16*v,p);air(t,.18,950,170,.17*v,p,.003)
-  air(t+.03,.69,440,65,.064*v,-p,.012)
+  hum(t,.34,137,47,.115*v,p);air(t,.16,950,170,.15*v,p,.003)
+  air(t+.03,.55,440,95,.073*v,-p,.012)
+  hum(t+.006,.16,268,157,.026*v,p,.003)
  }
- function call(t,p){
-  for(const n of [414,521,885,1070])hum(t,1.8,n,n*.998,.037,p)
-  air(t,.16,1600,900,.054,p)
+ function call(t,p,scale=1,v=1){
+  for(const n of [414,521,885,1070])hum(t,1.8,n*scale,n*scale*.998,.026*v,p,.004)
+  air(t,.16,1600,900,.046*v,p)
  }
- function scrape(t,p){
-  for(let i=0;i<7;i++)air(t+i*.075,.26,1560-i*102,485,.063,p,.03,6)
-  wire(t,.71,188,350,.016,p,.19)
+ function scrape(t,p,pitch=1){
+  for(let i=0;i<7;i++)air(t+i*.075,.26,(1560-i*102)*pitch,485*pitch,.08,p,.03,6)
+  wire(t,.71,188*pitch,350*pitch,.014,p,.19)
+ }
+ function breath(t,p,v=1,d=1){
+  air(t,.63*d,370,2060,.094*v,p,.36*d,1.2)
+  air(t+.37*d,.79*d,1770,338,.11*v,p,.14*d,1.7)
+  hum(t+.39*d,.59*d,143,101,.015*v,p,.11*d)
+ }
+ function step(t,p,v){
+  thud(t,p,v)
+  air(t+.052,.31,1750,430,.12*v,p,.035,2)
+  hum(t+.076,.19,169,103,.039*v,p)
+ }
+ function ring(t,p,f,v,d=1){
+  hum(t,d,f,f*.994,v,p,.005)
+  hum(t+.013,d*.76,f*1.59,f*1.57,v*.42,p,.003)
  }
  switch(id){
  case 'wiper':case 'rain':
-  air(0,8,5100,2800,.032,-.58,1);air(.1,9,2200,1200,.035,.7,1.7)
-  if(id==='wiper'){scrape(.7,-.35);scrape(2,.35)}break
- case 'bell':case 'chime':case 'dawn':call(.1,.25);if(id==='dawn')call(1.3,-.4);break
- case 'phone':for(let i=0;i<6;i++)call(i*.095,-.41);break
- case 'dial':hum(0,1.9,350,351,.041,-.14);hum(0,1.9,439,440,.036,.16);thud(1.65,.33,.55);break
- case 'mimic':case 'hush':case 'closet':case 'listen':
-  for(let i=0;i<3;i++){
-   const x=i*.98+(id==='listen'?3:0),pan=i===1?.77:-.64
-   air(x,1.2,521,2010,.083,pan,.34,1.4)
-   air(x+.44,1.27,1260,264,.093,pan,.22,1.6)
-   hum(x+.4,.7,129,98,.018,pan,.12)
-  }break
+  air(0,8,5100,2800,.023,-.58,1);air(.1,9,2200,1200,.029,.7,1.7)
+  if(id==='wiper'){scrape(.7,-.35);scrape(2,.35,.78)}break
+ case 'bell':case 'chime':case 'dawn':
+  call(.06,.25,id==='chime'?1.25:1);if(id==='dawn')call(1.3,-.4,1.5,.66);break
+ case 'phone':for(let i=0;i<6;i++)call(i*.095,-.41,1,.64);break
+ case 'dial':hum(0,1.9,350,351,.033,-.14);hum(0,1.9,439,440,.026,.16);thud(1.65,.33,.55);break
+ case 'mimic':case 'hush':case 'closet':case 'listen':{
+  const x=id==='listen'?3:0
+  if(x)rest(8800)
+  breath(x,-.64,.72)
+  breath(x+1.13,.78,1.05,id==='closet'?.66:1)
+  if(id==='mimic'){
+   breath(2.12,-.18,1.16,.7);scrape(2.78,.18,.67)
+  }else if(id==='closet')step(2.82,.07,.61)
+  break
+ }
  case 'engine':case 'horn':case 'ferry':case 'fog':
-  hum(0,7,48,44,.06,-.5,.84);hum(0,6,49,45,.05,.42,1)
-  if(id!=='engine')for(const f of [97,145.5,194,245])wire(.24,4,f,f*.972,.03,.34,.46)
+  hum(0,7,48,44,.042,-.5,.84);hum(0,6,49,45,.039,.42,1)
+  hum(.08,5,147,136,.013,.19,.57)
+  if(id!=='engine')for(const f of [97,145.5,194,245])wire(.24,4,f,f*.972,.021,.34,.46)
+  if(id==='horn')for(const t of [2.4,3.37])wire(t,1.46,126,122,.049,-.66,.2)
   break
- case 'pipe':case 'tick':case 'belt':case 'stamp':case 'fuse':
-  thud(0,-.6,.7);thud(.27,-.25,.55);thud(1.67,.75,1);break
- case 'glass':case 'behind':case 'scratch':case 'cupboard':scrape(0,-.7);scrape(1.7,.78);break
- case 'drip':case 'below':case 'water':case 'ripple':case 'splash':case 'deep':
-  air(0,5,1420,180,.096,.4,.43)
-  for(let i=0;i<12;i++)hum(i*.18+Math.random()*.12,.24,200+Math.random()*250,880,.024,Math.sin(i)*.86,.018)
-  if(id==='splash')thud(.04,-.34,1.15);break
+ case 'knock':thud(0,-.4,.81);thud(.33,-.28,.84);thud(1.4,.41,.92);break
+ case 'pipe':case 'tick':case 'belt':case 'stamp':case 'fuse':{
+  const f={pipe:730,tick:1290,belt:1790,stamp:322,fuse:930}[id]
+  for(const [i,t] of [0,.27,1.67].entries()){
+   const p=[-.6,-.25,.75][i],v=[.67,.48,.95][i]
+   thud(t,p,v*(id==='stamp'?1:.61))
+   ring(t,p,f,.032*v,id==='pipe'?1.36:.17)
+  }
+  if(id==='pipe')breath(.78,-.38,.67,.65)
+  if(id==='belt')air(.43,1.43,2280,390,.076,-.2,.38)
+  if(id==='fuse')air(.24,.49,4800,1700,.084,.41,.047)
+  break
+ }
+ case 'glass':case 'behind':case 'scratch':case 'cupboard':
+  scrape(0,-.7,id==='glass'?1.45:.92);scrape(1.7,.78,id==='cupboard'?.63:1.12);break
+ case 'drip':case 'below':case 'water':case 'ripple':case 'splash':case 'deep':{
+  const depth=id==='deep'||id==='below'
+  air(0,4.4,depth?580:1710,198,.12,.4,.43)
+  air(.16,3.8,610,2180,.054,-.54,.53)
+  for(let i=0;i<(id==='drip'?3:9);i++){
+   const n=(depth?120:360)+Math.random()*(depth?140:480)
+   hum(i*(id==='drip'?.7:.21)+Math.random()*.1,.12,n,n*1.27,.013,Math.sin(i)*.83,.006)
+  }
+  if(id==='splash'){thud(.04,-.34,1.15);air(.07,1.67,3800,610,.14,-.4,.06)}
+  break
+ }
  case 'run':
-  for(let i=0;i<6;i++)thud(i*.26-i*i*.013,(i%2?-.61:.6),.3+i*.13)
+  for(let i=0;i<6;i++)step(i*.26-i*i*.013,(i%2?-.61:.6),.3+i*.13)
   break
+ case 'approach':
+  for(const [i,t] of [0,.46,.82,1.09,1.31].entries())step(t,-.87+i*.39,.22+i*.19)
+  breath(.63,.27,.87,.81);break
+ case 'still':
+  rest(5400)
+  wire(0,.89,122,113,.027,-.25,.12);hum(0,.77,244,227,.009,.27,.15)
+  for(const [i,t] of [1.1,1.71,2.45,3.28,3.64,3.92].entries()){
+   const distance=Math.abs(2.5-i)
+   step(t,i%2?.28:-.29,.16+distance*.17)
+  }break
+ case 'seat':case 'bedside':
+  air(0,.88,2170,430,.082,-.43,.08)
+  wire(.22,.63,171,112,.017,.48,.15)
+  if(id==='bedside')breath(.61,.78,.65,.74)
+  else thud(.54,.12,.44)
+  break
+ case 'reflection':case 'mirror':
+  if(id==='reflection')air(0,.074,3510,317,.17,.08,.002)
+  ring(.05,-.67,1770,.015,2.6);ring(.43,.79,1752,.019,2.4)
+  air(.36,1.6,2230,930,.041,.63,.28,4);break
+ case 'lostline':
+  air(0,3,411,129,.13,-.21,.43)
+  for(const t of [.08,.35,1.58,1.86]){
+   const p=t<1?-.51:.51
+   hum(t,.78,421,352,.039,p,.062)
+   hum(t,.77,515,428,.033,p,.056)
+   air(t,.47,1300,310,.069,-p,.073,3)
+   hum(t+.23,.18,161,289,.025,-p,.041)
+  }break
+ case 'bar':
+  thud(0,-.67,.68)
+  for(let i=0;i<7;i++){
+   const t=.09+i*.068,p=-.75+i*.24
+   air(t,.17,1160+i*135,550,.15,p,.015,3)
+   ring(t,p,581+i*14,.013,.19)
+  }
+  thud(.61,.62,1);ring(.62,.56,1067,.029,.54);break
+ case 'hollow':
+  rest(2400)
+  thud(0,-.09,1.08);ring(.011,.08,202,.04,.79)
+  air(.029,1.06,690,116,.093,.7,.016)
+  air(.063,.88,651,159,.073,-.78,.024);break
+ case 'count':
+  for(const t of [0,.91]){
+   for(const [lag,p,v] of [[0,-.56,.77],[.32,.58,1.05]]){
+    hum(t+lag,.41,105,55,.086*v,p,.023)
+    hum(t+lag+.16,.29,129,69,.056*v,p,.018)
+    air(t+lag,.24,510,169,.072*v,p,.032)
+   }
+  }break
  case 'hinge':
-  thud(.01,-.55,.53);air(.12,.71,510,1670,.049,.31,.13,4)
+  thud(.01,-.55,.53);air(.12,.71,510,1670,.06,.31,.13,4)
   wire(.13,.61,174,94,.016,-.19,.13)
-  for(let i=0;i<4;i++)air(.16+i*.093,.17,963-i*128,350,.044,.3-i*.15,.02,6)
+  for(let i=0;i<4;i++)air(.16+i*.093,.17,963-i*128,350,.063,.3-i*.15,.02,6)
   air(.53,.54,403,1456,.052,.0,.29,1.9)
   break
  case 'intake':
   air(.003,.47,324,1855,.085,-.37,.25,1.6);hum(.001,.48,63,83,.045,.2,.31);break
- case 'bite':case 'breach':{
-  // Two unstable pitches with a second, delayed voice under the first.
-  const high=id==='breach'
-  thud(0,.04,1.43)
-  air(0,.29,2600,460,.22,.27,.004)
-  for(const [pitch,pan,delay] of [[high?438:263,-.41,0],[high?269:386,.47,.039]]){
-   wire(delay,.18,pitch*.56,pitch,.066,pan,.009)
-   wire(delay+.085,.63,pitch,pitch*.43,.057,pan,.064)
-   hum(delay+.02,.51,pitch*1.93,pitch*.91,.027,-pan,.029)
-   air(delay+.044,.68,1540,770,.098,pan,.088,3)
+ case 'hit':case 'seize':case 'bite':case 'breach':{
+  // A short voiced onset, two moving bands of breath and an abrupt throat closure.
+  // Rotate the accent on repeated impacts without shifting the visual sync point.
+  const variation=id==='hit'?impactVariant++%3:0
+  const f=({seize:332,bite:246,breach:391})[id]||[278,427,182][variation]
+  const d=id==='seize'?.48:id==='breach'?.94:[.71,.54,.84][variation]
+  const p=variation===1?-.43:.34
+  thud(0,-.04,id==='seize'?.58:1.28)
+  air(0,.29,2690,460,.19,-p,.004)
+  wire(.003,d*.43,f*.63,f*1.48,.062,p,.042)
+  wire(.047,d*.74,f*.98,f*.65,.042,-p,.09)
+  hum(.015,d*.73,f*1.97,f*1.23,.027,-p,.058)
+  air(.037,d,530,1230,.18,p,.103,1.7)
+  air(.042,d*.81,1340,2820,.14,-p,.097,2.3)
+  for(let i=0;i<5;i++){
+   const t=.12+d*i*.115
+   air(t,.097,1590-i*117,712,.13,p,.012,1.8)
+   hum(t,.083,f*.57,f*.44,.029,-p,.016)
   }
-  if(high){thud(.57,-.23,.54);air(.62,.62,2740,536,.059,.15,.066)}
+  if(id==='seize'){air(.32,.13,1240,260,.18,.02,.018);break}
+  if(id==='breach'||variation===2){thud(.57,-.23,.54);air(.62,.62,2740,536,.059,.15,.066)}
+  if(variation===1)ring(.17,.53,815,.02,1.1)
   break
  }
- case 'hit':
-  thud(.002,.1,1.4);air(0,.95,2700,230,.24,-.16,.003)
-  for(const [i,f] of [49,74,121,310,438,596,773].entries()){
-   wire(i*.004,.62+i*.05,f*1.65,f*.51,.056,i%2?.48:-.48,.006)
-  }
-  air(.12,1.8,2110,820,.1,.44,.06,2);break
- case 'silence':case 'blackout':thud(0,-.22,.63);quietUntil=performance.now()+4600;break
+ case 'silence':case 'blackout':thud(0,-.22,.63);rest(4600);break
  }
 }
 function playCue(id){foley(id);send({cue:id})}
 function primeRush(){
  if(!track.length)track=loadTake('rush/r',42)
+ primeTake(track)
 }
 function fracture(kind){
+ if(comfort.calm)return comfortStill()
+ if(!playing||s.ending||hunt||hall||s.line||draft)return
  const token=++cutCounter,layer=document.createElement('div')
- $('#rupture')?.remove();layer.id='rupture';document.body.append(layer)
- const later=(ms,fn)=>setTimeout(()=>{if(cutCounter===token&&layer.isConnected)fn()},ms)
- const end=ms=>later(ms,()=>layer.remove())
- const fill=n=>{layer.innerHTML=photoPlate(n);layer.classList.add('full')}
- const hit=n=>{fill(n);layer.classList.add('impact');foley('hit')}
- const blank=()=>{layer.innerHTML='';layer.className='full'}
+ const page=s.beat
+ $('#rupture')?.remove()
+ layer.id='rupture'
+ layer.setAttribute('aria-hidden','true')
+ document.body.append(layer)
+ // A faster partner (or someone playing with reduced scares) can already
+ // be on the next screen. Never cover their next timed action.
+ const active=()=>layer.isConnected&&cutCounter===token&&s.beat===page&&
+  !comfort.calm&&!s.ending&&!hunt&&!hall&&!s.line&&!draft
+ const watch=new MutationObserver(()=>{if(!active())close()})
+ watch.observe(main,{childList:true})
+ function close(){watch.disconnect();layer.remove()}
+ const later=(ms,fn)=>setTimeout(()=>active()?fn():close(),ms)
+ const end=ms=>setTimeout(close,ms)
+ end(4800)
+ const show=(html,style='')=>{layer.className=style;layer.innerHTML=html}
+ const blank=()=>show('','full')
+ const wide=(n,style='')=>show(photoPlate(n),'full '+style)
+ const mark=(line,style='')=>{
+  const m=document.createElement('div')
+  m.className='swMark '+style
+  m.textContent=line
+  layer.append(m)
+  return m
+ }
+ // Both players see the same sequence. The tag on each display is addressed
+ // to its viewer, so comparing screens reveals a second version of the lie.
+ const viewer=names[me],other=names[1-me]
+ const r=s.responses||{},f=s.flags||{}
  const box=$('article')?.getBoundingClientRect()
  if(box)for(const [k,v] of Object.entries({x:box.left,y:box.top,w:box.width,h:box.height}))layer.style.setProperty('--'+k,v+'px')
- quietUntil=performance.now()+5000
- if(kind==='window'||kind==='parking'){
-  const pane=n=>layer.innerHTML=paneShot(n)
-  pane(0)
-  if(kind==='parking'){
-   foley('wiper');later(1550,()=>{pane(1);foley('belt')});later(2330,blank);end(2580)
+ quietUntil=Math.max(quietUntil,performance.now()+5000)
+ if(kind==='parking'){
+  // A normal album sync leaves a single bad exposure, then corrects itself.
+  const silent=r.radio?.every(i=>i===2)||r.receipt===1
+  show(paneShot(0),'swPhoto')
+  mark('◈  Shared album    ·    1 of 2')
+  if(silent)silenceFoley()
+  else foley('rain')
+  later(silent?710:1370,()=>{
+   show(paneShot(1),'swPhoto')
+   mark('◈  Shared album    ·    2 of 2')
+   if(!silent)foley('seat')
+  })
+  later(silent?1200:1700,()=>{
+   show(paneShot(0),'swPhoto')
+   mark('◈  Shared album    ·    1 of 1')
+  })
+  end(silent?1940:2430)
+ }else if(kind==='window'){
+  const invited=f.draft_listed==='sent'
+  if(invited){
+   show(paneShot(2),'swPhoto');foley('glass')
   }else{
-   later(900,()=>{pane(2);foley('scratch')})
-   later(1790,blank)
-   later(2130,()=>{pane(3);layer.classList.add('impact');foley('hit')})
-   end(2760)
+   show(paneShot(0),'swPhoto')
+   mark('Call ended    ·    00:06')
+   later(890,()=>{show(paneShot(2),'swPhoto');foley('glass')})
+   later(1640,()=>{show(paneShot(0),'swPhoto');mark('Call ended    ·    00:07')})
   }
+  const t=invited?370:2480
+  later(t,()=>{show(paneShot(3),'full swGlass');foley('seize')})
+  later(t+440,blank);end(t+710)
  }else if(kind==='overhead'){
   primeRush()
   layer.classList.add('full','darkrun')
   foley('hinge')
   end(2800)
-  playTake(layer,track,27,'breach',()=>layer.isConnected&&cutCounter===token,()=>{
+  playTake(layer,track,27,'breach',active,()=>{
    blank();end(400)
   })
+ }else if(kind==='under'){
+  if(typeof playUnder==='function')playUnder(layer,blank,end,active)
+  else{
+   wide(32);foley('bedside')
+   later(1260,()=>{wide(33,'swClose');foley('seize')})
+   end(2020)
+  }
+ }else if(kind==='lineEcho'){
+  // A very short aftershock. Never replay the foyer attack on a line retry.
+  const water=page==='depth'
+  show(photoPlate(water?29:33),'swEcho')
+  mark('●  '+viewer+'    ·    Still listening')
+  later(690,()=>{wide(water?31:33,'swClose');foley('hollow')})
+  later(1020,blank);end(1200)
  }else if(kind==='drown'){
-  layer.innerHTML=photoPlate(29);foley('water')
-  later(1300,()=>fill(30));later(2040,blank);later(2810,()=>hit(31))
-  later(3430,blank);end(4040)
+  const rescued=r.buoy?.every(i=>i===0)
+  wide(30,'swTide');foley('splash')
+  later(870,()=>{wide(29,'swSink');foley('deep')})
+  later(1540,()=>{blank();silenceFoley()})
+  if(rescued){
+   // Hold the cut long enough to hear the room again.
+   later(2780,()=>{wide(31,'swSurface');foley('intake')})
+   later(3200,()=>{foley('hollow');blank()});end(3660)
+  }else{
+   later(1700,()=>{wide(31,'impact');foley('hit')})
+   later(2250,blank);end(2790)
+  }
  }else if(kind==='mirror'){
-  layer.innerHTML=photoPlate(27);later(650,()=>{layer.innerHTML=photoPlate(28);foley('scratch')})
-  later(1590,blank);later(1860,()=>hit(34));end(2370)
+  show(photoPlate(27),'swPhoto')
+  foley('mirror')
+  later(640,()=>show(photoPlate(28),'swPhoto'))
+  later(1200,()=>{wide(34,'swDrop');foley('hit')})
+  later(1860,()=>show(photoPlate(27),'swPhoto'))
+  end(2310)
  }else if(kind==='backseat'){
-  layer.innerHTML=photoPlate(24)
-  later(1300,()=>{layer.innerHTML=photoPlate(25);foley('belt')})
-  later(2530,()=>{layer.classList.add('seatZoom','full');foley('hit')})
-  end(3200)
+  const separate=r.bind&&r.bind[0]!==r.bind[1]
+  show(photoPlate(24),'swPhoto')
+  mark('Looking for faces…')
+  later(830,()=>{
+   show(photoPlate(25),'swPhoto')
+   mark(separate?viewer:names[r.bind?.[0]||0],'swTag')
+   foley('seat')
+  })
+  if(separate){
+   later(1900,()=>{wide(25,'seatZoom');foley('hollow')})
+   end(2610)
+  }else{
+   later(2050,()=>{show(photoPlate(24),'swPhoto');mark(viewer,'swTag')})
+   end(2960)
+  }
  }else if(kind==='copy'){
-  layer.innerHTML=`<div class="otherdesk"><b>${names[1-s.owner]}</b><p>is still typing</p><div>● ● ●</div></div>`
-  later(1300,()=>{layer.innerHTML=photoPlate(33);foley('hush')})
-  later(2450,()=>hit(34));end(3060)
+  show('<div class="swChat"><span>Messages</span></div>','swMail')
+  const bubble=(from,line,mine=false)=>{
+   const msg=document.createElement('div')
+   msg.className=mine?'bubble mine':'bubble'
+   const speaker=document.createElement('small')
+   speaker.textContent=from
+   msg.append(speaker,document.createElement('br'),line)
+   layer.firstChild.append(msg)
+  }
+  bubble(other,f.word||'are you there?')
+  later(760,()=>bubble(viewer,'it’s me. i’m here.',true))
+  later(1590,()=>{bubble(viewer,'then who’s next to me?');foley('intake')})
+  later(2620,()=>{wide(33,'swDoor');foley('approach')})
+  later(3930,()=>{blank();foley('hollow')});end(4230)
+ }else if(kind==='rewind'){
+  silenceFoley()
+  const text=s.log?.find(l=>l[0]===0&&!l[2])?.[1]||'you awake?'
+  show('','swUndo')
+  mark(names[0]+'   ·   02:17','swDate')
+  mark(text,'swQuote')
+  later(950,()=>{layer.firstChild.textContent=names[1]+'   ·   02:16'})
+  end(2020)
+ }else if(kind==='returnReceipt'){
+  silenceFoley()
+  show('','swUndo')
+  mark('Delivered to '+other,'swDate')
+  later(770,()=>mark('Read by '+viewer+' tomorrow','swQuote'))
+  end(1980)
  }else{blank();end(750)}
 }
 function breakIn(kind){send({fracture:kind});fracture(kind)}
@@ -166,10 +421,12 @@ function nightEvent(from,next,step){
  if(from==='glint'&&s.responses.tenant===0){breakIn('mirror');return true}
  if(from==='pronounce'){breakIn('overhead');return true}
  if(from==='bow'){breakIn('drown');return true}
+ if(from==='underbed'){breakIn('under');return true}
  if(from==='kept'){breakIn('copy');return true}
+ if(from==='printer'&&s.flags.copies>0){breakIn('returnReceipt');return true}
  if(next==='double'){playCue('mimic');return true}
  if(next==='warning'&&s.flags.saw){playCue('run');return true}
- if(next==='rewind'){breakIn('copy');return true}
+ if(next==='rewind'){breakIn('rewind');return true}
  if(next==='turn'){playCue('hush');return true}
  if(m?.cue){playCue(m.cue);return true}
  if(m&&m.type==='M'){

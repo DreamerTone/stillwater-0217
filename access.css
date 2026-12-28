@@ -1,0 +1,94 @@
+/* The desktop menu and device-local settings. */
+#accessButton,#sound{min-height:35px;white-space:nowrap}
+#accessButton{display:flex;align-items:center;justify-content:center;gap:5px;min-width:35px}
+#accessButton svg{shape-rendering:auto}
+#accessButton[aria-expanded=true]{color:#87f6dc}
+#accessPanel{
+ --mint:#8ef3dc;color:#f1f7ff;background:#09162b;
+ position:fixed;inset:42px 14px auto auto;margin:0;
+ width:min(378px,calc(100vw - 28px));max-width:none;padding:0;
+ max-height:calc(100vh - 56px);max-height:calc(100dvh - 56px);
+ border-radius:14px;border:1px solid #7195b4;
+ box-shadow:inset 0 1px #e3f5ff30,0 18px 55px #010618ab;
+ overflow:auto;overscroll-behavior:contain;font:inherit;
+}
+#accessPanel::backdrop{background:#030a1f66}
+#accessPanel :focus-visible,#accessTiming input:focus-visible{outline:2px solid #91ffe3;outline-offset:2px}
+.accessTop{display:flex;align-items:center;justify-content:space-between;background:#132747;padding:7px 16px 7px 20px;border-bottom:1px solid #3a5176;position:sticky;top:0;z-index:1}
+#accessTitle{margin:0;font-size:19px;letter-spacing:-.03em}
+#accessPanel button{min-height:42px;padding:6px 12px;font-size:14px;background:#1a3654;border:1px solid #6389a5}
+#accessPanel button:hover{background:#2a476b}
+#accessPanel #accessDone{background:var(--mint);border-color:transparent;color:#0e2e33;font-weight:bold}
+.accessBody{padding:0 19px 6px}
+.accessSound{display:grid;align-items:center;grid-template-columns:1fr auto;column-gap:16px;padding:16px 0 5px}
+#accessSound{grid-column:2;grid-row:1/3;min-width:105px}
+.accessSound label{display:flex;justify-content:space-between;gap:8px}
+#accessValue{color:var(--mint)}
+#accessVolume{margin:0;padding:0;min-height:42px;box-shadow:none;border:none;background:none;accent-color:var(--mint);cursor:pointer}
+.accessBody>label,#accessTiming:not([hidden]){display:flex;align-items:center;gap:13px;min-height:44px;cursor:pointer}
+.accessBody>label{padding:13px 0;border-top:1px solid #314661}
+.accessBody>label span{font-weight:bold}
+.accessBody small{display:block;color:#bbcee3;margin-top:3px;font-size:13px;line-height:1.4;opacity:1;font-weight:normal}
+#accessPanel input[type=checkbox],#accessTiming input,#resume{
+ appearance:none;-webkit-appearance:none;display:inline-grid;place-items:center;vertical-align:middle;
+ flex:none;margin:0;min-width:20px;width:20px;height:20px;padding:0;cursor:pointer;
+ border:1px solid #accaea;border-radius:5px;background:#112443;box-shadow:none;
+}
+#accessPanel input:checked,#accessTiming input:checked,#resume:checked{background:#8ef3dc;border-color:#8ef3dc}
+#accessPanel input:checked:after,#accessTiming input:checked:after,#resume:checked:after{
+ content:"";width:5px;height:10px;border:solid #073141;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)
+}
+@media(forced-colors:active){
+ #accessPanel input[type=checkbox],#accessTiming input,#resume{appearance:auto}
+}
+#accessTiming{margin:-10px 0 4px;font-size:14px;color:#daf7ff}
+/* The lobby has no dock. Keep the warnings and resume option in view. */
+main:has(#accessTiming){top:44px;bottom:14px}
+main:has(#accessTiming) article{background-color:#091831db}
+#mode{
+ appearance:none;-webkit-appearance:none;padding-right:36px;color:#f6faff;
+ background:#122952 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23abcce8' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center
+}
+#mode option{color:#f6faff;background:#122952}
+@media(max-height:680px){
+ main:has(#accessTiming) section{padding:12px 18px}
+ main:has(#accessTiming) .actions{margin-top:10px;gap:6px}
+}
+#accessCue,#accessStill{
+ position:fixed;left:50%;transform:translateX(-50%);top:45px;
+ pointer-events:none;z-index:20;visibility:visible!important;max-width:90vw;
+ color:#effaff;background:#061126f7;box-shadow:0 4px 18px #0107105c;
+ font-size:14px;text-align:center;border-radius:8px;
+}
+#accessCue:not(:empty),#accessStill:not(:empty){padding:8px 12px;border:1px solid #759db8}
+#accessStill{color:#a8f8de}
+body:has(#danger:not([hidden])) :is(#accessCue,#accessStill){top:auto;bottom:10px}
+body:has(#accessPanel[open]) #accessCue{top:auto;bottom:12px}
+.stillMotion :is(article,.typing i,.bubble,#ghost,#flash){animation:none!important}
+.stillMotion #danger:before,.stillMotion nav button:hover{transform:none!important}
+.stillMotion #lake{transition:none}
+@media(max-width:1140px){
+ body:has(#outbox:not([hidden])) #accessCue{left:auto;right:12px;transform:none;top:108px;max-width:38vw}
+}
+@media(max-width:880px){
+ header{gap:10px;padding:0 9px}
+ #accessButton span,header .wide{display:none}
+ #accessCue,#accessStill{font-size:13px}
+}
+@media(max-width:720px){
+ #accessCue,#accessStill,body:has(#outbox:not([hidden])) #accessCue{top:auto;left:50%;right:auto;bottom:4px;transform:translateX(-50%);width:max-content;max-width:93vw}
+}
+@media(max-width:440px){
+ header{gap:5px}
+ #time{display:none}
+ .accessBody{padding:0 13px 3px}
+ .accessSound{column-gap:9px}
+ #accessPanel button{padding:6px 8px}
+}
+@media(max-height:530px){
+ #accessPanel{top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+ .accessTop{padding-block:4px}
+ .accessSound{padding:6px 0 0}
+ .accessBody>label{padding:7px 0}
+ .accessBody small{margin-top:1px}
+}

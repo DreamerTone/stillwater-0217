@@ -2,24 +2,51 @@
 // Host schedules all intrusions. The pane never takes over the spotlight.
 const camera=document.createElement('aside')
 camera.id='camera'
+camera.tabIndex=-1
+camera.setAttribute('aria-label','Hall 03 camera')
 camera.hidden=true
 document.body.append(camera)
-const still=new Image()
-still.src='hall.png'
 let hall=null,stageUntil=0,armedAt=0,sequence=0,scareRun=0
 let lastVisit=0,firstOpen=0,breachAt=0,lastAmbush=-1
 function corridor(n){return `<div class="scene corridor s${n}"></div>`}
+function cameraClock(){
+ const timer=camera.querySelector('[role=timer]')
+ if(!timer)return
+ const left=Math.max(0,stageUntil-performance.now()+(hall.frame===1&&!hall.latched?4600:0))
+ timer.textContent=hall.untimed?'Untimed':Math.ceil(left/1000)+' s'
+ camera.classList.toggle('urgent',left<4000)
+}
 function paintCamera(){
+ const wasOpen=!camera.hidden
  camera.hidden=!hall
  document.body.classList.toggle('breach',!!hall&&hall.frame===2)
- if(!hall){camera.innerHTML='';return}
+ if(!hall){
+  camera.classList.remove('urgent')
+  camera.innerHTML=''
+  if(wasOpen)clearDefenseFocus()
+  return
+ }
+ if(me)stageUntil=hall.untimed?Infinity:performance.now()+hall.left
  const {frame,watch,latched}=hall
  const actor=latched?1-watch:watch
  const yours=!live||actor===me
  const instruction=latched?'Cut feed':'Lock door'
- camera.innerHTML=`<div class="camTop"><i></i> HALL / 03 <span>${frame?'LIVE':'02:17'}</span></div>${corridor(frame)}${frame?`<button ${yours?'':'disabled'}>${yours?instruction:names[actor]+' · '+instruction}</button>`:'<div class="camIdle">Motion recording</div>'}`
+ const top=frame?'<span role="timer" aria-live="off"></span>':'<span>02:17</span>'
+ const status=!frame?'Watch the door':latched?'Locked · 2/2':frame===2?'At the door · 1/2':'Motion · 1/2'
+ const label=(yours?'You':names[actor])+' · '+instruction
+ // Keep the live button under a player's finger when the image changes.
+ if(frame===2&&camera.querySelector('.corridor.s1')){
+  camera.querySelector('.corridor').className='scene corridor s2'
+  camera.querySelector('#camAction').textContent=status
+ }else{
+  camera.innerHTML=`<div class="camTop"><i></i> HALL / 03 ${top}</div>${corridor(frame)}<div id="camAction" role="status">${status}</div>${frame?`<button aria-describedby="camAction" ${yours?'':'disabled'}>${label}</button>`:`<div class="camIdle">${yours?'You go first':names[actor]+' goes first'}</div>`}`
+ }
+ camera.setAttribute('aria-label','Hall 03. '+status+(frame?'. '+label:''))
+ cameraClock()
+ if(s.story)focusDefense(camera.querySelector('button:enabled')||camera)
 }
 function shareCamera(){
+ if(hall)hall.left=hall.untimed?null:Math.max(0,stageUntil-performance.now())
  paintCamera();send({cam:hall})
 }
 function clearCamera(){
@@ -28,7 +55,7 @@ function clearCamera(){
 }
 function startCamera(){
  if(me||hunt||hall||s.ending||!playing||(!live&&status!=='Local'))return
- hall={id:++sequence,watch:1-s.owner,frame:0,latched:false}
+ hall={id:++sequence,watch:1-s.owner,frame:0,latched:false,untimed:!!(s.long&&s.untimed)}
  armedAt=0;stageUntil=performance.now()+2400+roll(3600)
  shareCamera()
 }
@@ -36,8 +63,9 @@ function latch(who,id,step){
  if(!hall||me||hall.id!==id||!hall.frame||step!==hall.latched)return
  if(live&&who!==(step?1-hall.watch:hall.watch))return
  if(!step){
- hall.latched=true;hall.frame=1;stageUntil=performance.now()+7200
- effect('switch');shareCamera()
+ hall.latched=true;hall.frame=1;stageUntil=hall.untimed?Infinity:performance.now()+7200
+ if(s.long)playCue('bar');else effect('switch')
+ shareCamera()
  }else{
  s.escapes++;s.visits=(s.visits||0)+1;heat=0
  clearCamera();quiet=performance.now()+10000
@@ -72,6 +100,7 @@ function ambush(){
  send({strike:kind});strike(kind)
 }
 function strike(kind){
+ if(comfort.calm)return comfortStill()
  const run=++scareRun
  const layer=document.createElement('div')
  layer.id='strike';document.getElementById('strike')?.remove()
@@ -95,6 +124,7 @@ function strike(kind){
  }
 }
 setInterval(()=>{
+ if(hall?.frame)cameraClock()
  if(me||!playing||hunt||s.ending||(!live&&status!=='Local'))return
  const now=performance.now()
  if(!hall){
@@ -103,15 +133,20 @@ setInterval(()=>{
  else if(breachAt&&now>breachAt+5600){breachAt=0;ambush()}
  return
  }
- if(now<stageUntil)return
+ if(hall.untimed&&hall.frame||now<stageUntil)return
  if(hall.frame===0){
- hall.frame=1;stageUntil=now+7200;effect('knock');shareCamera()
+ hall.frame=1;stageUntil=hall.untimed?Infinity:now+7200
+ effect('knock');shareCamera()
  }else if(hall.frame===1&&!hall.latched){
- hall.frame=2;stageUntil=now+4600;effect('switch');shareCamera()
+ hall.frame=2;stageUntil=now+4600
+ if(s.long)playCue('approach');else effect('switch')
+ shareCamera()
  }else{
+ const reason=hall.latched?
+  'The door locked, but the feed stayed live. '+names[live?1-hall.watch:0]+', choose Cut feed as soon as the lock clicks.':
+  'The door stayed open. '+names[live?hall.watch:0]+', choose Lock door when motion appears.'
  clearCamera()
  startHunt(0,true)
- if(hunt){hunt.dead=true;publishHunt();ambush()}
+ if(hunt){hunt.dead=true;hunt.reason=reason;publishHunt();ambush()}
  }
 },150)
-

@@ -1,0 +1,25 @@
+/* A spectator can pan the real scroll container without activating controls. */
+body.ink-reading.watching:not(.duo) main article canvas{pointer-events:none}
+body.ink-reading.watching:not(.duo) main section{pointer-events:auto;touch-action:pan-y pinch-zoom}
+body.ink-reading.watching:not(.duo) main section *{pointer-events:none}
+.inkModes{display:flex;align-items:stretch;gap:2px;background:#060e27a6;border-radius:7px}
+#tools .inkModes button{
+ min-width:48px;min-height:32px;background:none;border:1px solid transparent;
+ color:#dfebff;line-height:1.2
+}
+#tools .inkModes button[aria-pressed=true]{
+ background:#123f50;border-color:#6ef6df;color:#a1ffef
+}
+#tools .inkModes button:focus-visible{outline-color:white;outline-offset:1px}
+@media(any-pointer:coarse){
+ #tools .inkModes button{min-height:44px}
+ #tools:has(.inkModes){padding-block:3px;top:46px}
+}
+@media(max-width:700px){
+ #tools:has(.inkModes){gap:4px;padding-inline:5px}
+ #tools .inkModes button{padding-inline:5px}
+ #tools:has(.inkModes) span{line-height:1.2;min-width:0;overflow-wrap:anywhere}
+ #tools:has(.inkModes) button{white-space:nowrap}
+}
+
+body.ink-reading.watching.long main section :is(.payroll,.focusKeys) button{pointer-events:auto}

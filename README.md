@@ -12,11 +12,17 @@ A text arrives at 2:17 AM. Someone else has a copy of your conversation.
 
 The game uses fictional messages, simulated device events and original illustrations. It doesn't need microphone or camera access. Recorder uses sound effects with written transcripts.
 
+## Controls and accessibility
+
+- Help stays local to your screen. The waiting player can choose Draw or Scroll. A mark on a picture follows it when a player enlarges the image or rotates the tablet.
+- Access controls local volume, sound captions, reduced scares and an alternative to continuous holding. The host can disable Long Night deadlines for both people in the lobby. Tap Sound off to turn audio on.
+- Use a keyboard or the on-screen controls. Each device can set fullscreen and sound independently. The story uses sudden images, loud effects, simulated connection messages and fictional intrusions.
+
 ## How it works
 
 Pick a text when it’s your turn. Only your chosen reply appears in the shared conversation. The outlined dock icon takes you back to the current scene. Drag the photo slider to compare images. While watching, tap to mark a spot or drag to draw. Some decisions ask both of you to choose separately. Your answers are revealed together. Keep an eye on the outbox while you’re waiting for the other person.
 
-If the hallway door opens, the watcher locks it and the other player cuts the feed. During attacks, both players can act without the spotlight. Take turns matching symbols, tap your own glowing monitors, or press and hold together. If you get caught, the host can retry.
+In the shared film comparisons, the watcher has a private clue. Drag the slider or use Step. The watcher taps the picture or Mark frame, then the controller uses Freeze. Each person can use Enlarge locally. During a handoff, follow the name above the active button. If the hallway door opens, the watcher locks it and the other player cuts the feed. During attacks, both players can act without the spotlight. Take turns matching symbols, tap your own glowing monitors, or press and hold together. If you get caught, the host can retry.
 
 On iPad, use Safari in landscape with the tab in front. You can tap with a finger or Apple Pencil, or use the keyboard and trackpad. On a single device choose **Play locally** and pass the screen for private choices.
 

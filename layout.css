@@ -1,0 +1,123 @@
+/* The story owns a reading area and a separate reply area. */
+main article.swWindow{
+ background:linear-gradient(145deg,#29406170,transparent 60%),#08172ce8;
+ border:1px solid #8aa7c9;
+ box-shadow:inset 0 1px #f4fbff48,0 14px 42px #0008;
+ color:#f5f9ff
+}
+main .swWindow:not(.big){width:min(94vw,592px)}
+.watching main article.swWindow{border-color:#8eead9;box-shadow:0 0 0 1px #8eead9,0 8px 42px #01152a99}
+.swWindow .bar{
+ background:#162c4aba;border-bottom:1px solid #a0c7f942;
+ padding:11px 0;min-height:44px;flex:none;font-size:15px
+}
+.swWindow .lights{top:16px;left:18px;gap:16px}
+.swWindow .lights button{position:relative}
+.swWindow .lights button:before{content:"";position:absolute;inset:-14px -7px}
+.swWindow .swPager:not([hidden]){
+ display:flex;position:absolute;top:0;right:3px;z-index:2;
+ pointer-events:auto;cursor:default
+}
+.swPager button{
+ background:none;color:#9ef9ed;font:600 21px/1 system-ui;
+ width:44px;height:44px;padding:0;border-radius:7px
+}
+.swPager button:hover:enabled{background:#235872}
+.swPager button:disabled{color:#a3b4ce66;cursor:default}
+.swWindow :focus-visible{outline:2px solid #a6fff2;outline-offset:-3px}
+.swWindow section.swPane{
+ padding:15px 22px;min-height:0;overflow:auto;scrollbar-color:#82b4c9 #132944;
+ scrollbar-width:thin;overflow-wrap:anywhere
+}
+.swWindow .swPane.swMore{box-shadow:inset 0 -3px #81ebd979}
+.swWindow .swPane .chapter{letter-spacing:1px;font-size:13px;color:#9df1df;margin-bottom:6px}
+.swWindow .swPane h2{font-size:22px;margin:6px 0 12px}
+.swWindow .swPane p:last-child{margin-bottom:0}
+.swWindow small{opacity:1}
+.swWindow .contact{padding:2px 0 9px;font-size:14px}
+.swWindow .history{min-height:40px;padding:5px 13px;font-size:14px;background:#172d4c;color:#cee5ff;border:1px solid #466689}
+.swWindow .history:hover{background:#245279}
+.swWindow .conversation .bubble,.swWindow .swPane>.bubble{
+ max-width:88%;margin:6px 0;padding:8px 13px;
+ background:#243c5a;border-radius:12px 12px 12px 3px;
+ font-size:15px;line-height:1.4
+}
+.swWindow .conversation .mine{
+ margin-left:auto;background:#1459ac;border-radius:12px 12px 3px 12px
+}
+.swWindow .bubble small{color:#b5f1e7;font-size:13px;font-weight:bold}
+.swWindow .bubble.mine small{color:#d6ebff}
+.swWindow .conversation .attachment{
+ font-size:14px;opacity:1;background:#122b45;color:#deebff;
+ border:1px solid #41617d
+}
+.swWindow .conversation .mine.attachment{background:#153966;border-color:#557fb3}
+.swWindow>.storyActions,.swWindow>.duet,.swWindow>.typing{
+ margin:0;flex:none;padding:10px 20px 16px;gap:6px;
+ border-top:1px solid #49678b;background:#0e203af5;
+ max-height:70%;overflow:auto;overscroll-behavior:contain
+}
+.swWindow>.typing{padding:15px 20px}
+.swWindow>.duet>small,.swWindow>.storyActions>small{font-size:14px;color:#acf3e6;font-weight:bold}
+.swWindow>.storyActions button,.swWindow>.duet button{
+ min-height:46px;padding:8px 13px;background:#183e73;color:#fafcff;
+ border:1px solid #5589c8;line-height:1.35;font-size:15px;overflow-wrap:anywhere
+}
+.swWindow>.duet button{background:#10405d;border-color:#60a8bc}
+.swWindow>.storyActions button:disabled{opacity:.7;cursor:default}
+.swWindow>.storyActions button:enabled:hover,.swWindow>.duet button:enabled:hover{background:#195da6;border-color:#8edcff}
+.watching .swWindow>.storyActions button:disabled{
+ visibility:visible;opacity:1;color:#d6e3f0;background:#172a45;border-color:#425b79;
+ -webkit-text-fill-color:currentColor
+}
+.swWindow .swPane .scrubLine input{min-height:44px}
+.swWindow .swPane .storyText{line-height:1.47}
+body:has(.swWindow) nav.swDock{
+ background-color:#0a1937ba;border:1px solid #96b1da;
+ box-shadow:inset 0 1px #ffffff54,0 7px 22px #0007
+}
+.swDock button.guide .icon{outline:2px solid #9affed;outline-offset:3px;box-shadow:0 0 13px #52dfce80,inset 1px 2px #fff5}
+.swDock button.active:after{height:3px;width:14px;bottom:-8px;left:calc(50% - 7px);background:#fff;border-radius:2px}
+.swDock button:focus-visible{outline-offset:5px}
+@media(max-height:870px){
+ .swWindow section.swPane{padding:11px 17px}
+ .swWindow .conversation .bubble{padding:6px 12px}
+ .swWindow>.storyActions,.swWindow>.duet{padding:7px 16px 12px;gap:5px}
+ .swWindow>.storyActions button,.swWindow>.duet button{min-height:44px;padding:6px 11px}
+ .swWindow .swPane .preview{font-size:14px;padding:5px 9px;margin-bottom:6px}
+ .swWindow .swPane .returnSlip{padding:5px 10px;gap:1px;margin-bottom:6px}
+}
+/* A shorter screen has room beside the photograph for its caption.
+   Keep the original aspect ratio and the slider on the same axis. */
+@media(min-width:820px) and (max-height:870px){
+ main .swWindow.swPhoto:not(.big){width:min(76vw,748px)}
+ .swPhoto .swPane{
+  display:grid;grid-template-columns:1.1fr 1fr;align-content:start;
+  column-gap:18px;grid-auto-rows:max-content
+ }
+ .swPhoto .swPane>*{grid-column:1/-1}
+ .swPhoto .swPane>:is(.scene,.scrubber,.scrubLine){grid-column:1;width:100%;margin:0}
+ .swPhoto .swPane>.storyText{grid-column:2;margin:0;grid-row:span 2}
+ .swPhoto .swPane .scrubber .scene{width:100%}
+ .swPhoto .swPane>.scene,.swPhoto .swPane>.scrubber{align-self:start}
+ .swPhoto .swPane>.scrubLine{order:1}
+ .swPhoto .swPane>.focusCheck{order:2;margin-top:5px}
+ .swPhoto:has(.scrubber) .swPane{
+  grid-template-columns:min(47%,43dvh) 1fr;grid-auto-rows:auto;
+  grid-template-rows:repeat(5,auto);
+ }
+ .swPhoto .swPane:has(.scrubber)>.scrubber{grid-row:1/5}
+ .swPhoto .swPane:has(.scrubber)>.scrubLine{grid-row:5;padding:0;align-self:start}
+ .swPhoto .swPane:has(.scrubber)>:is(.chapter,.preview,.returnSlip,h2,.storyText){grid-column:2;grid-row:auto}
+ .swPhoto .swPane:has(.scrubber)>.storyText{line-height:1.4}
+ .swPhoto .swPane:has(.scrubber)>h2{font-size:19px;margin:2px 0 7px}
+ .swPhoto:has(.scrubber)>.storyActions:has(button:nth-of-type(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .swPhoto:has(.scrubber)>.storyActions small{grid-column:1/-1}
+}
+@media(max-width:600px){
+ .swWindow section.swPane{padding:10px 13px}
+ .swWindow>.storyActions,.swWindow>.duet{padding:8px 12px 11px}
+ .swWindow .bar{font-size:14px}
+ .swWindow .lights{left:12px;gap:14px}
+ .swWindow .swPager button{width:39px}
+}

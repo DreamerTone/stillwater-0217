@@ -59,7 +59,7 @@ function taskAction(a,v){
 }
 let needle=0,remoteNeedle=0,lastTick=0
 function sweep(now){
- const bar=$('.dial b')
+ const bar=document.querySelector('.dial b')
  if(bar&&!hunt){
  if(s.owner===me){
  needle=Math.abs(((now/(19-s.locks*3))%200)-100)
@@ -85,4 +85,3 @@ function playTape(){
  if(dot){dot.style.bottom=(n+1)*25+'%';dot.classList.add('playing');setTimeout(()=>{dot.classList.remove('playing');dot.style.bottom='45%'},520)}
  },i*700))
 }
-

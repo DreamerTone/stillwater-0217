@@ -2,7 +2,7 @@
 #trace{position:fixed;top:53px;left:18px;background:#071127bc;border:1px solid #ffffff50;border-radius:7px;padding:6px 10px;font-size:12px;letter-spacing:1px;overflow:hidden;pointer-events:none}
 #trace:after{content:"";position:absolute;bottom:0;left:0;height:3px;width:var(--heat);background:#ff5a60;transition:width .5s}
 #danger:not([hidden]){display:grid;place-items:center;position:fixed;inset:0;background:#030413ef;z-index:8;overflow:auto}
-#danger:before{content:"";position:absolute;inset:0;background:url(scenes.png) left bottom / 200% 200%;opacity:calc(.4 + var(--near)*.55);image-rendering:pixelated;transform:scale(calc(1 + var(--near)*1.7));transform-origin:49% 45%;pointer-events:none}
+#danger:before{content:"";position:absolute;inset:0;background:url(scenes.jpg?v=9) left bottom / 200% 200%;opacity:calc(.4 + var(--near)*.55);image-rendering:pixelated;transform:scale(calc(1 + var(--near)*1.7));transform-origin:49% 45%;pointer-events:none}
 #danger{isolation:isolate;overflow:clip!important}
 .panic{position:relative;width:min(450px,94vw);max-height:96dvh;overflow:auto;background:#080914df;border:2px solid #fd656a94;padding:24px;text-align:center;box-shadow:0 0 55px #000}
 .panic small,.panic output{letter-spacing:2px;color:#ff8989}
@@ -26,7 +26,7 @@
 #ghost.glitch4{top:auto;bottom:16%;animation:creep 3.3s forwards}
 @keyframes creep{from{right:-13%;opacity:.2}to{right:24%;opacity:.95}}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,340px,40vh);margin:auto}
-.tiles button{padding:0;aspect-ratio:1.55;border:1px solid #17213e;background-image:url(trip.png);background-size:600% 600%;border-radius:0;image-rendering:pixelated}
+.tiles button{padding:0;aspect-ratio:1.55;border:1px solid #17213e;background-image:url(trip.jpg?v=9);background-size:600% 600%;border-radius:0;image-rendering:pixelated}
 .tiles button.selected{outline:3px solid #5bffe9;outline-offset:-3px}
 .tiles button:hover{filter:brightness(1.3)}
 .maze{display:grid;grid-template-columns:repeat(7,1fr);max-width:280px;margin:auto;background:#061530}
@@ -91,7 +91,7 @@ input{font-size:16px}
 .camTop span{float:right}
 .camTop i{display:inline-block;width:7px;height:7px;background:#e16049;border-radius:100%}
 .camIdle{opacity:.65}
-.corridor{background-image:url(hall.png);image-rendering:pixelated}
+.corridor{background-image:url(hall.jpg?v=9);image-rendering:pixelated}
 #camera button{width:100%;min-height:46px;border-radius:0;background:#bfdec6;color:#081810;font-weight:bold}
 #camera button:disabled{background:#23191c;color:#ffcdc4;cursor:default}
 .breach #lake{filter:grayscale(1) brightness(.22)!important;transition:filter .5s}
@@ -108,7 +108,7 @@ input{font-size:16px}
  body:has(#camera:not([hidden])) main{top:calc(146px + min(152px,24vw))}
 }
 @media(min-width:1101px) and (max-width:1280px){#camera{width:24vw}}
-#danger:before{background-image:url(hall.png)}
+#danger:before{background-image:url(hall.jpg?v=9)}
 #mode{display:block;width:100%;margin-bottom:12px;padding:10px;background:#122952;color:white;border:1px solid #a2c4ff88;border-radius:8px;font:inherit}
 .guide .icon{outline:2px solid #b3fcff;outline-offset:3px}
 .chapter{display:block;letter-spacing:1.5px;color:#cbe8ff;margin-bottom:10px}

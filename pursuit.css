@@ -1,0 +1,18 @@
+#linecall{position:fixed;inset:0;z-index:9;background:radial-gradient(ellipse,#081426be,#01030bfa);display:grid;place-items:center;overflow:auto;padding:14px;pointer-events:auto}
+#linecall[hidden]{display:none}
+.handset{width:min(410px,96%);padding:28px;border-radius:24px;border:1px solid #8794ad69;background:linear-gradient(138deg,#242d3def,#060916fc);box-shadow:0 20px 110px #000b,inset 0 2px #fff1;text-align:center}
+.handset .lineLabel,.lineRole{font-size:14px;line-height:1.4;letter-spacing:.4px;color:#bcdefc}
+.handset h2{font:600 23px/1.25 system-ui;margin:0 0 10px;color:white}
+.handset p{font:italic 18px/1.42 Georgia,serif;color:#f8dade;margin:6px auto 24px;overflow-wrap:anywhere}
+.soundprint{display:flex;align-items:center;justify-content:center;gap:2px;height:75px;margin:24px 0}
+.soundprint i{height:var(--a);width:3px;background:#8ee7df;border-radius:3px;animation:lineSignal 1.2s ease-in-out var(--d) alternate infinite}
+@keyframes lineSignal{0%{transform:scaleY(.05)}40%{transform:scaleY(.2)}70%{transform:scaleY(.84)}90%{transform:scaleY(.4)}100%{transform:scaleY(1)}}
+.handset.listening i{background:#ff7f81}
+.handset button{margin-top:12px;background:#aa2943;width:100%;font-size:17px;min-height:52px}
+.handset button:disabled{opacity:1;background:#2e374c;color:#dcecff}
+.callTime{margin:11px auto 0;background:#fff2;border-radius:4px;overflow:hidden}
+.callTime i{display:block;height:4px;background:#ffbc9d;transform-origin:left;animation:fallingLine var(--duration) linear forwards}
+@keyframes fallingLine{to{transform:scaleX(0)}}
+.stillMotion .soundprint i{animation:none}
+@media(max-height:510px){.handset{padding:15px}.soundprint{height:34px;margin:9px 0}.handset p{margin:5px auto 9px}}
+#otherPointer{position:fixed;left:0;top:0;z-index:6;pointer-events:none;filter:drop-shadow(1px 1px 2px #000a)}#otherPointer span{position:absolute;top:21px;left:14px;white-space:nowrap;font:600 13px/20px system-ui;padding:2px 8px;border-radius:5px;background:#1c71db;color:white}#otherPointer span.copy{background:#7d2440}#otherPointer:empty{display:none}

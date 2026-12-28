@@ -1,0 +1,22 @@
+.focusCheck{
+ display:flex;align-items:center;gap:8px;
+ padding:6px 9px;border-left:3px solid #7ee8e0;
+ background:#071932ed;color:#c2f9f4;font-size:14px;line-height:1.35
+}
+.focusCheck [role=status]{flex:1;overflow-wrap:anywhere}
+.focusKeys{display:flex;flex-wrap:wrap;gap:4px;max-width:48%;justify-content:flex-end}
+/* Keep the touch alternative above the shared ink overlay in either ink mode. */
+body.long main section .focusCheck .focusKeys button{
+ position:relative;z-index:1;pointer-events:auto;min-height:44px;
+ background:#164f68;border:1px solid #77e1dd;color:white;padding:6px 10px
+}
+.focusKeys button:focus-visible{outline:2px solid white;outline-offset:2px}
+body.long main section .focusCheck button:disabled,
+.focusCheck~.storyActions button:disabled{opacity:.58;cursor:default}
+.focusCheck.done{border-color:#f3b094;color:#ffdfcf}
+.focusCheck.done .focusKeys{display:none}
+.scrubLine:has(+.focusCheck) input:disabled{opacity:.95}
+@media(max-width:500px){
+ .focusCheck{display:block}
+ .focusKeys{max-width:none;margin-top:5px;justify-content:flex-start}
+}

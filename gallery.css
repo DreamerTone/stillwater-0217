@@ -1,0 +1,73 @@
+/* Frame each exposure in the existing app window. The face tag follows
+   the image's centre line even when there are letterbox bars. */
+#rupture:not(.full):has(>.scene){
+ container-type:size;
+ background:linear-gradient(155deg,#101d2b,#03060c 56%,#09111d)
+}
+#rupture:not(.full)>:is(.plate,.paneShot){
+ inset:0;margin:auto;
+ width:min(100cqw,177.77778cqh);height:auto;aspect-ratio:16/9
+}
+#rupture:not(.full)>.swTag{
+ --tag:min(11cqw,19.56cqh);
+ top:calc(50% - min(4.2cqw,7.47cqh))
+}
+/* Mask the fractional edges of the JPEG atlas without changing the
+   comparison wipe, or the coordinate system used for shared ink. */
+.swPhoto .plate,#rupture :is(.plate,.paneShot){
+ box-shadow:inset 0 0 0 2px #02060b
+}
+#rupture.full :is(.plate,.paneShot){box-shadow:inset 0 0 0 max(.5vw,.89vh) #02060b}
+
+.swWindow .bar .galleryToggle{
+ position:absolute;top:0;left:104px;z-index:3;pointer-events:auto;
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ min-width:44px;min-height:44px;padding:0 9px;
+ color:#a1f3e6;background:transparent;line-height:1;font-size:14px
+}
+.galleryToggle svg{width:19px;height:19px}
+.swWindow .bar .galleryToggle:hover{background:#214366}
+@media(max-width:530px){
+ .swWindow:not(.galleryOpen) .galleryToggle span{display:none}
+ .swWindow:not(.galleryOpen) .bar .galleryToggle{left:89px}
+}
+@media(max-width:380px){
+ .swWindow:has(.galleryToggle):not(.galleryOpen) .bar{font-size:0}
+}
+/* Expand only this display. Keep the normal tools, ink canvas and range
+   input live while temporarily using the dock space for the photograph. */
+body:has(main .galleryOpen) nav.swDock{visibility:hidden}
+body:has(main .galleryOpen) main{
+ left:0;bottom:max(9px,env(safe-area-inset-bottom));
+ background:radial-gradient(ellipse,#030710b3,transparent 75%)
+}
+main .swWindow.swPhoto.galleryOpen{
+ width:min(98vw,1200px);height:100%;transform:none!important;
+ background:#071321;animation:none
+}
+main .galleryOpen>.bar{cursor:default;pointer-events:none}
+main .galleryOpen>.bar .galleryToggle{left:5px}
+main .galleryOpen>.bar :is(.lights,.swPager),
+main .galleryOpen>:is(.storyActions,.duet,.typing),
+main .galleryOpen>.swPane>:not(.galleryStage,.scrubLine,.focusCheck){display:none}
+main .swPhoto.galleryOpen section.swPane{
+ display:flex;flex-direction:column;flex:1;gap:0;
+ padding:6px 10px 8px;box-shadow:none;overflow:auto
+}
+.galleryOpen .galleryStage{
+ flex:1;min-height:90px;display:grid;place-items:center;container-type:size;
+ background:radial-gradient(ellipse,#142636,#030911 85%);overflow:hidden
+}
+.long main .galleryStage>:is(.scene,.scrubber){
+ width:min(100cqw,177.77778cqh);height:auto;aspect-ratio:16/9;
+ align-self:center;justify-self:center;margin:0
+}
+.long main .galleryStage .scrubber .scene{width:100%;margin:0}
+main .swPhoto.galleryOpen section.swPane>:is(.scrubLine,.focusCheck){
+ width:100%;flex:none;align-self:center;max-width:960px;margin:0 auto
+}
+main .swPhoto.galleryOpen .scrubLine input{margin:0;min-width:0}
+@media(max-height:520px){
+ main .swPhoto.galleryOpen section.swPane{padding:2px 6px}
+ main .galleryOpen .focusCheck{padding:2px 6px;font-size:13px}
+}

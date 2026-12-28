@@ -104,6 +104,7 @@
   tools.querySelector('.linkSeat').textContent = 'Stillwater   /   ' + label + ' · ' + names[me]
   tools.querySelector('h2').textContent = title
   tools.querySelector('p').textContent = hint
+  window.padLaunch?.waiting?.()
  }
  window.connectionUI = {
   update, inviteFriend,

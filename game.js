@@ -86,6 +86,7 @@ tools.id='tools';tools.className='glass';document.body.append(tools)
 const saveKey='stillwater-v2'
 function saved(key=saveKey){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 function lobby(message=''){
+ if(window.padLaunch?.blocked)return
  tools.style.display='none';dock.hidden=true;dock.style.display='none'
  $('#clock').innerHTML='<div>Friday, October 13</div>2:17'
  main.innerHTML=`<article class="glass"><div class="bar">◈ &nbsp; Stillwater &nbsp; / &nbsp; Guest access</div><section>
@@ -188,6 +189,7 @@ function send(m){
  for(let i=0;i<body.length;i+=partSize)conn.send({index:i/partSize,part:body.slice(i,i+partSize),first:i===0,last:i+partSize>=body.length})
 }
 function start(){
+ if(window.padLaunch?.blocked)return
  if(!me){
  names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
  const mode=$('#mode').value,story=mode!=='classic',long=mode==='long'
@@ -199,6 +201,7 @@ function start(){
  playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render();if(!me&&status==='Local')resumeOutbox()
 }
 function network(){
+ if(window.padLaunch?.blocked)return
  if(live||conn)return
  const n=++attempt
  peer?.destroy()
@@ -538,6 +541,7 @@ function request(a,v){
  if(me)send({act:a,value:v,beat:s.beat});else action(a,v)
 }
 document.onclick=async e=>{
+ if(window.padLaunch?.blocked)return
  const a=e.target.closest('[data-act]')?.dataset.act
  if(a==='host'||a==='solo'){
  const resume=$('#resume')

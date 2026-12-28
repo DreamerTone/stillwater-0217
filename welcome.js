@@ -54,6 +54,7 @@
    <path fill="#a7d8ff" d="M5 13h9v1H5zm3 2h3v1H8zM1 2h3v1H1zM2 1h1v3H2zm15 4h1v1h-1z"/>
   </svg>After Hours <span>/</span> ${guest ? 'Guest access' : 'Lobby'}`
   titlePlate(heading)
+  window.padLaunch?.lobby?.()
   const premise = heading.nextElementSibling?.firstChild
   const opening = 'One night. Two desktops.'
   if (premise?.nodeValue?.startsWith(opening)) {

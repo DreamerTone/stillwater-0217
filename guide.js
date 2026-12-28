@@ -15,6 +15,7 @@
    <button id="guideReturn" hidden></button>
    <details><summary>Joining a friend</summary>
     <p>Enter both names and choose <b>Host online</b>. Tap <b>Invite</b> to share or copy the link. Your friend opens it and taps <b>Join</b>. Check sound and tap <b>I’m ready</b> on both screens.</p>
+    <p>On iPad, launch Stillwater from the Home Screen. To join a friend, copy their invitation, open Stillwater, tap <b>Join with link</b> and paste it. Review the names and tap <b>Join</b>.</p>
     <p>On one device, choose <b>Share one device</b>. Follow the name beside each choice. Pass the device or play both parts yourself.</p>
    </details>
    <details><summary>Texts and shared choices</summary>

@@ -1,0 +1,302 @@
+const $=s=>document.querySelector(s)
+const art={
+Messages:['#71fa95,#04b942','M3 3h10v1h2v7h-2v1H7l-3 2v-2H2v-2H1V5h2Z'],
+Notes:['#ffde5b 26%,white 27%','M1 6h14v1H1zm0 3h14v1H1zm0 3h10v1H1z','#8894b1'],
+Photos:['#70caff 50%,#426adf 50%','M0 13l6-7 3 3 2-2 5 6v2H0zM10 1h4v4h-4z'],
+Recorder:['#34304a,#030313','M0 7h2v2H0zM3 5h2v6H3zM6 1h2v14H6zM9 4h2v8H9zM12 6h2v4h-2z','#ff465e'],
+Archive:['#70d8ff,#1764fa','M1 3h6v2h8v8H1z']
+}
+function icon(k){let [color,path,fill='white']=art[k];return `<span class="icon" style="background:linear-gradient(${color})"><svg viewBox="0 0 16 16"><path fill="${fill}" d="${path}"/></svg></span>`}
+let audio,enabled=false
+function tone(freq,duration=.3,delay=0,vol=.05){
+ if(!enabled)return
+ const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain()
+ o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ o.connect(g).connect(audio.destination);o.start(t);o.stop(t+duration)
+}
+$('#sound').onclick=()=>{
+ audio??=new AudioContext();enabled=!enabled
+ if(enabled){audio.resume();tone(440);tone(660,.6,.1)}else audio.suspend()
+ $('#sound').textContent=enabled?'Sound on':'Sound off'
+}
+
+
+const frames=Array.from({length:22},(_,i)=>{let img=new Image;img.src='f'+String(i+1).padStart(4,'0')+'.jpg';return img})
+function noise(sec,vol){
+ if(!enabled)return
+ let b=audio.createBuffer(1,audio.sampleRate*sec,audio.sampleRate),v=b.getChannelData(0)
+ for(let i=0;i<v.length;i++)v[i]=(Math.random()-.5)*vol*(1-i/v.length)
+ let a=audio.createBufferSource();a.buffer=b;a.connect(audio.destination);a.start()
+}
+function fx(id){
+ const box=$('#flash')
+ if(id==='switch'){tone(132,.13);noise(.06,.08);return}
+ if(id==='tape'){[1,3,2,1,2].forEach((n,i)=>tone([0,220,330,494][n],.55,i*.65));return}
+ if(id==='knock'){for(let i of [0,.33,1.4])tone(83,.22,i,.17);return}
+ if(id==='ping'){tone(620);tone(775,.4,.11);return}
+ box.hidden=false
+ if(id==='visitor'){
+ let i=0;box.style.filter='brightness(2.4)';let handle=setInterval(()=>{
+  if(i===10){noise(.85,.32);tone(64,1,0,.21);tone(397,.5,0,.055)}
+  box.style.backgroundImage='url('+frames[i++].src+')'
+  if(i===22){clearInterval(handle);setTimeout(clear,120)}
+ },50)
+ }else{box.innerHTML=scene(3);noise(.55,.26);tone(99,.7,0,.18);setTimeout(clear,460)}
+ function clear(){box.hidden=true;box.innerHTML='';box.style.cssText=''}
+}
+function scene(i){return `<div class="scene s${i%4}" style="${i>=4?'background-image:url(trip.png)':''}"></div>`}
+function button(label,act,cls=''){return `<button class="${cls}" data-act="${act}">${label}</button>`}
+const hash=new URLSearchParams(location.hash.slice(1))
+const clean=s=>String(s||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)
+let names=[clean(hash.get('a'))||'Player 1',clean(hash.get('b'))||'Player 2']
+const room=hash.get('join'),me=room?1:0
+let peer,conn,live=false,playing=false,invite='',status='',ink=[],timer,mark,attempt=0
+const fresh=()=>({level:0,app:'Messages',owner:0,photo:0,entry:'',error:'',hint:0,big:false,x:0,y:0,scroll:0,ending:'',heard:false,seen:false,lights:327})
+let s=fresh()
+const main=$('main'),dock=$('nav'),tools=document.createElement('div')
+tools.id='tools';tools.className='glass';document.body.append(tools)
+const saveKey='stillwater-v1'
+function saved(){try{return JSON.parse(localStorage.getItem(saveKey))}catch{return null}}
+function lobby(message=''){
+ tools.style.display='none';dock.hidden=true;dock.style.display='none'
+ $('#clock').innerHTML='<div>Friday, October 13</div>2:17'
+ main.innerHTML=`<article class="glass"><div class="bar">◈ &nbsp; Stillwater &nbsp; / &nbsp; Guest access</div><section>
+ <h1>After Hours</h1><p>Recover the photos from your weekend at Stillwater Lake.</p>
+ ${me?'':`<div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
+ <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host for two','host','primary')+button('Play locally','solo')}
+ ${!me&&saved()?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume saved game</label>':''}</div>
+ <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
+}
+function send(m){if(conn?.open)conn.send(m)}
+function start(){
+ if(!me){
+ names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
+ if($('#resume')?.checked)s={...fresh(),...saved(),owner:0}
+ }
+ playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render()
+}
+function network(){
+ const n=++attempt
+ if(typeof Peer==='undefined'){status='Network unavailable';return toolbar()}
+ status='Connecting…'
+ peer=new Peer()
+ let p=peer
+ const fail=()=>{
+ if(n!==attempt||live)return
+ status='Offline';if(me&&!playing)lobby('Could not connect. Check that the host is online and try again.')
+ else toolbar()
+ }
+ clearTimeout(timer);timer=setTimeout(fail,18000)
+ p.on('error',fail)
+ p.on('open',id=>{
+ if(n!==attempt)return
+ if(me){attach(p.connect(room,{reliable:true,serialization:'json'}));return}
+ clearTimeout(timer)
+ invite=location.href.split('#')[0]+'#'+new URLSearchParams({join:id,a:names[0],b:names[1]})
+ status='Waiting';toolbar()
+ })
+ p.on('connection',c=>{if(me||live||n!==attempt)c.close();else attach(c)})
+ function attach(c){
+ c.on('open',()=>{
+ if(n!==attempt||live)return c.close()
+ clearTimeout(timer);conn=c;live=true;status='Online'
+ if(!me){send({state:s,names,ink});toolbar();tone(550)}
+ })
+ c.on('data',m=>{
+ if(c!==conn||!live||!m)return
+ if(me&&m.state){names=m.names.map(clean);s=m.state;for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
+ if(!me&&m.act&&s.owner===1)action(m.act,m.value)
+ if(Array.isArray(m.stroke)&&m.stroke.length===4&&m.stroke.every(Number.isFinite)&&s.owner===me)draw(m.stroke)
+ if(m.clear){ink=[];paint()}
+ if(me&&m.fx)fx(m.fx)
+ if(m.edit!==undefined&&s.owner!==me)edit(m.edit)
+ if(Array.isArray(m.pos)&&s.owner!==me)position(...m.pos)
+ if(m.scroll!=null&&s.owner!==me)scrollToPart(m.scroll)
+ })
+ c.on('close',()=>{
+ if(c!==conn)return
+ live=false;status=me?'Offline':'Waiting';s.owner=0;render()
+ })
+ c.on('error',fail)
+ }
+}
+function toolbar(){
+ const player=names[s.owner]
+ tools.innerHTML=`<span>${live?'● ':''}${status} · ${player} ${s.owner===me?'controls':'controls · draw'}</span>`+
+ (live?(s.owner===me?button('Pass','pass'):'')+button('Clear ink','clear'):
+ status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
+}
+function sync(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch{};send({state:s,names,ink});render()}
+function effect(id){fx(id);send({fx:id})}
+lobby()
+
+
+const titles=['The guest book','Contact sheet','The answering machine','Motion detected','Under the house','The other guest','Eject disk']
+const hints=[
+ ['Open Photos. Find the earliest shot and use its time.','The dock was first. Type 1842 in Archive.'],
+ ['Read Notes. Match each object to a color in Photos.','The canoe is red, the door green, the sofa red.'],
+ ['Play Recorder. Read the five pitches from left to right.','Low, high, middle, low, middle.'],
+ ['Find the new picture in Photos. Click where someone is standing.','Select 02:16 and click the eyes inside the doorway.'],
+ ['Draw a path from the screen on the map in Notes. Collect a letter at each stop.','Left, up, up, right, down spells BELOW.'],
+ ['Compare the three exports in Messages against Notes. Who broke the rule?','The first forbidden reply is Message B.'],
+ s.lights?['Switches only affect the four directions, never diagonals.','Reset. Press top left, top right, center, bottom middle.']:['Read the last note before you choose.','The safest choice leaves the archive behind.']
+]
+const photos=[[1,'19:36','Living room'],[4,'18:42','Dock'],[0,'19:04','From the boat'],[5,'19:18','Tool shed'],[2,'02:16','Motion • Living room'],[6,'02:17','Remote login']]
+function content(){
+ const l=s.level,a=names[0],b=names[1],p=photos[s.photo]
+ const thread=[
+ [a,'found the old memory card :)',b,'please tell me you got the one of the lake',a,'yeah. the backup wants the time of the first picture. try Photos → Archive'],
+ [b,'that red canoe was full of spiders',a,'you still got in',b,'anything to get away from that noise in the shed. i wrote the color order in Notes.'],
+ [a,'is that your phone ringing?',b,'mine’s in the car',a,'it’s coming from inside the wall. listen to Recorder.'],
+ ['Stillwater Home','Motion detected at 02:16. One new photo.',b,'we left at eight.',a,'zoom in. mark the person so i know you see it too.'],
+ [b,'there was no basement.',a,'look at the floor plan in Notes. it starts at that blue screen.',b,'why is there a live copy of our desktop down there?'],
+ [a,'i found three messages sent after we left.',b,'one of these is from the house. check our rule in Notes.','A · 02:08','Are you awake?','B · 02:09','Yes. Open the door.','C · 02:11','Still awake?'],
+ ['Unknown','I know which of you is holding the mouse.',a,'i didn’t write that',b,'the light on the card reader is still on. check Notes before you eject.']
+ ][l]
+ const notes=[
+ 'Friday packing list\n\n✓ Camera\n✓ Two towels\n✓ Spare card\n\nBackup PIN = first photo time, 24-hour clock. No punctuation.',
+ 'Paint samples for the album cover\n\n1. Hull of the canoe\n2. Door of the shed\n3. Sofa by the fireplace\n\nEnter the colors in that order.',
+ 'Voicemail lock\n\nThe three rows of the tape show pitch. Ignore the gaps. Tap the matching keys in Archive, left to right.',
+ 'Camera instructions\n\nOpen the most recent image. Tap the intruder to tag the motion. Annotations help you aim. Only the spotlight can tag.',
+ 'Maintenance tunnel\n\n    L     O     R\n    E     W     A\n    B    [▣]    Y\n\nStart at ▣. Walk ← ↑ ↑ → ↓\nWrite down every letter you land on.',
+ 'Our rule for the last night\n\nAfter two in the morning, we only text each other QUESTIONS. No answers. Even if the other person begs.\n\nFlag the fake message in Archive.',
+ 'Unsent · '+b+'\n\nIt copies us one reply at a time. If we keep the pictures, it gets to come home. I can live without the pictures.\n\nCan you?'
+ ]
+ if(s.app==='Messages')return `<small>Recovered thread · ${l+1} / 7</small>`+thread.map((t,i)=>i%2?`<div class="bubble ${thread[i-1]===a?'mine':''}"><small>${thread[i-1]}</small><br>${t}</div>`:'').join('')
+ if(s.app==='Notes')return '<div class="sheet">'+notes[l]+'</div>'
+ if(s.app==='Photos')return `<div class="photo">${scene(p[0])}</div><p>${p[1]} · ${p[2]}</p><div class="choices">${photos.slice(0,l>=4?6:l>=3?5:4).map((q,i)=>button(q[1],'photo'+i,s.photo===i?'primary':'')).join('')}</div><div id="feedback">${s.error}</div>`
+ if(s.app==='Recorder'&&l<2)return '<h2>Recorder</h2><p>Scanning memory card…</p><small>No audio recovered yet.</small>'
+ if(s.app==='Recorder')return `<h2>Wall phone</h2><small>Incoming · 02:09 · 00:04</small><div class="track">${[1,3,2,1,2].map((v,i)=>`<i style="bottom:${v*25}%;left:${10+i*18}%"></i>`).join('')}</div>${button('▶  Play tape','play','primary')}<p></p><small>${s.heard?'Low • High • Middle • Low • Middle':'Three pitches · Five notes'}</small>`
+ if(l===6&&s.lights&&s.app==='Archive')return `<small>REMOTE ACCESS · 03 USERS</small><h2>Cut the power</h2><p>Turn off all nine lights. Each switch flips itself and its direct neighbors. In pairs, take turns.</p><div class="grid">${Array.from({length:9},(_,i)=>button(s.lights&(1<<i)?'◆':'·','lamp'+i,s.lights&(1<<i)?'lit':'')).join('')}</div>${button('Reset switches','power')}`
+ if(s.app==='Help')return `<h2>${titles[l]}</h2><p>Open apps from the dock. Read Messages and Notes, inspect Photos and Recorder, then unlock Archive. Pass gives the other player control. Drag over the window to draw while watching.</p><p>${hints[l].slice(0,s.hint).join('<br>')}</p>${s.hint<2?button('Reveal hint','hint'):''} ${button('Restart…','reset')}`
+ if(s.app==='Restart')return '<p>Erase this checkpoint for both players?</p>'+button('Start over','confirm')+' '+button('Cancel','Help')
+ if(s.app==='Ending')return scene(s.ending==='keep'?6:7)+`<h2>${s.ending==='keep'?'Three guests':'Morning'}</h2><p>${s.ending==='keep'?a+' and '+b+' saved six photographs. At dawn a seventh appears. It shows the backs of your heads, lit by the same blue screen.':a+' and '+b+' reach the dock at sunrise. Across the water there’s a clearing where the cabin stood. In the silence, one of you laughs. The echo gets it right this time.'}</p><small>Ending ${s.ending==='keep'?1:2} of 2</small><div class="actions">${button('Revisit choice','again')+button('New game','confirm')}</div>`
+ const labels=[null,['Red','Green','Blue','Gold'],['Low','Middle','High'],null,null,['A','B','C']][l]
+ let form=''
+ if(l===3)form=button('Inspect motion photo','photo4','primary')
+ else if(l===6)form='<div class="actions">'+button('Keep the photographs','keep')+button('Leave them behind','leave')+'</div>'
+ else if(labels)form=`<p class="sequence">${s.entry.split('').map(i=>labels[+i]).join(' · ')||'—'}</p><div class="choices">${labels.map((v,i)=>button(v,'key'+i)).join('')}${button('Undo','undo')}</div>`
+ else form=`<input id="entry" maxlength="8" autocomplete="off" placeholder="${l?'Tunnel word':'HHMM'}" value="${s.entry}">`
+ return `<small>RESTORE &nbsp; 0${l+1} / 07</small><h2>${titles[l]}</h2><p>${['Enter the time of the first photo.','Select the three album colors.','Repeat the tape melody.','Tag the intruder in Photos.','Enter the word from the floor plan.','Flag the message sent by the house.','One copy remains on this device.'][l]}</p>${form}<div id="feedback">${s.error}</div>${l!==3&&l!==6?button('Unlock','unlock','primary'):''}`
+}
+
+
+let previousApp=''
+function render(){
+ mark=null
+ toolbar()
+ let t=['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
+ $('#time').textContent=t+' AM';$('#clock').innerHTML='<div>Friday, October 13</div>'+t
+ $('#lake').style.filter=s.ending?'none':`brightness(${1-s.level*.09}) hue-rotate(${s.level*5}deg)`
+ document.body.classList.toggle('watching',s.owner!==me)
+ dock.innerHTML=Object.keys(art).map(k=>`<button title="${k}" aria-label="${k}" data-act="${k}" class="${s.app===k?'active':''}">${icon(k)}</button>`).join('')
+ main.innerHTML=s.app?`<article class="glass ${s.big?'big':''}"><div class="bar"><div class="lights"><button aria-label="Close" data-act="close"></button><button aria-label="Minimize" data-act="close"></button><button aria-label="Zoom" data-act="zoom"></button></div>${s.app}</div><section>${content()}</section><canvas width="1000" height="1000"></canvas></article>`:''
+ if(!s.app)return
+ if(previousApp===s.app)$('article').style.animation='none';previousApp=s.app;position(s.x,s.y);paint();scrollToPart(s.scroll)
+ $('section').onscroll=e=>{
+ if(s.owner!==me)return
+ let el=e.target;s.scroll=el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight);send({scroll:s.scroll})
+ }
+ if($('#entry'))$('#entry').oninput=e=>{edit(e.target.value);send({edit:s.entry})}
+}
+function position(x,y){
+ s.x=Math.max(-.45,Math.min(.45,+x||0));s.y=Math.max(-.45,Math.min(.45,+y||0))
+ let el=$('article');if(!el)return
+ el.style.transform='';let r=el.getBoundingClientRect()
+ el.style.transform=`translate(${Math.min(innerWidth-r.right,Math.max(-r.left,s.x*innerWidth))}px,${Math.min(innerHeight-r.bottom,Math.max(95-r.top,s.y*innerHeight))}px)`
+}
+window.onresize=()=>position(s.x,s.y)
+function scrollToPart(v){s.scroll=v;let el=$('section');if(el)el.scrollTop=v*(el.scrollHeight-el.clientHeight)}
+function edit(v){s.entry=String(v).replace(/[^a-z0-9]/gi,'').slice(0,8);if($('#entry'))$('#entry').value=s.entry}
+function paint(){let el=$('canvas');if(!el)return;el.getContext('2d').clearRect(0,0,1000,1000);ink.forEach(line)}
+function line([x,y,u,v]){
+ let el=$('canvas');if(!el)return
+ let ctx=el.getContext('2d');ctx.strokeStyle='#66fff0';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+}
+function draw(seg){if(ink.length>=1100){ink.splice(0,400);paint()}ink.push(seg);line(seg)}
+function openApp(k){s.app=k;s.x=s.y=s.scroll=0;s.error='';ink=[]}
+function next(){
+ s.level++;s.entry='';s.hint=0;openApp('Messages')
+ effect(s.level===3?'knock':'ping')
+ if(live)s.owner=1-s.owner
+}
+function action(a,v){
+ if(s.ending&&!['again','confirm','pass','zoom'].includes(a))return
+ if(a==='pass'&&live)s.owner=1-s.owner
+ else if(/^lamp[0-8]$/.test(a)&&s.level===6&&s.lights){
+  s.lights^=[11,23,38,89,186,308,200,464,416][+a.at(-1)]
+  if(live)s.owner=1-s.owner
+  effect(s.lights?'switch':'knock');ink=[];s.hint=0
+ }
+ else if(a==='power')s.lights=327
+ else if(a==='zoom'){s.big=!s.big;s.x=s.y=0;ink=[]}
+ else if(Object.hasOwn(art,a)||a==='Help')openApp(a)
+ else if(a==='close')openApp('')
+ else if(a==='hint')s.hint=Math.min(2,s.hint+1)
+ else if(a==='reset')openApp('Restart')
+ else if(a==='confirm'){s=fresh();ink=[]}
+ else if(a==='again'){s.ending='';openApp('Archive')}
+ else if(/^photo[0-5]$/.test(a)){
+  let i=+a.at(-1);if(i>3&&s.level<i-1)return
+  s.photo=i;openApp('Photos')
+  if(i===5&&!s.seen){s.seen=true;setTimeout(()=>effect('visitor'),1250)}
+ }
+ else if(a==='tag'&&s.level===3&&s.photo===4){
+  if(v){next();effect('face')}else s.error='No movement here. Try the doorway.'
+ }
+ else if(a==='play'){effect('tape');s.heard=true}
+ else if(/^key[0-3]$/.test(a)){
+  if(s.entry.length>=([4,3,5,0,5,1][s.level]||5))s.entry=''
+  s.entry+=a.at(-1);s.error=''
+  if(s.level===2)effectPitch(+a.at(-1))
+ }
+ else if(a==='undo'){s.entry=s.entry.slice(0,-1);s.error=''}
+ else if(a==='unlock'){
+  if(s.entry.toUpperCase()===['1842','010','02101',null,'BELOW','1'][s.level]){next();if(s.level===5&&!s.seen){s.seen=true;setTimeout(()=>effect('visitor'),2100)}}
+  else{s.error='No match. Help has a clue.';s.entry='';effect('knock')}
+ }
+ else if(s.level===6&&!s.lights&&['keep','leave'].includes(a)){s.ending=a;openApp('Ending');if(a==='keep')effect('visitor');else effect('ping')}
+ sync()
+}
+function effectPitch(i){tone([220,330,494][i])}
+function request(a,v){
+ if(!playing||s.owner!==me)return
+ if(me)send({act:a,value:v});else action(a,v)
+}
+document.onclick=async e=>{
+ const a=e.target.closest('[data-act]')?.dataset.act
+ if(a==='host'||a==='solo'){status=a==='solo'?'Local':'Connecting…';start();if(a==='host')network();return}
+ if(a==='join'){$('#feedback').textContent='Connecting…';network();return}
+ if(a==='retry'){peer?.destroy();network();toolbar();return}
+ if(a==='invite'){try{await navigator.clipboard.writeText(invite);e.target.textContent='Copied!'}catch{prompt('Copy this link',invite)}return}
+ if(a==='clear'){ink=[];paint();send({clear:true});return}
+ if(a)request(a)
+ if(e.target.closest('.photo')){
+ let r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+ request('tag',x>.44&&x<.55&&y>.33&&y<.78)
+ }
+}
+$('#help').onclick=()=>request('Help')
+document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='entry')request('unlock');if(e.key==='Escape')request('close')}
+function point(e){let r=$('canvas').getBoundingClientRect();return [Math.round((e.clientX-r.left)*1000/r.width),Math.round((e.clientY-r.top)*1000/r.height)]}
+document.onpointerdown=e=>{
+ if(e.target.matches('canvas')&&s.owner!==me)mark={pt:point(e)}
+ else if(e.target.matches('.bar')&&playing&&s.owner===me)mark={x:e.clientX/innerWidth-s.x,y:e.clientY/innerHeight-s.y}
+ else return
+ e.target.setPointerCapture(e.pointerId)
+}
+document.onpointermove=e=>{
+ if(!mark||!$('canvas'))return
+ if(mark.pt){let pt=point(e),stroke=[...mark.pt,...pt];draw(stroke);send({stroke});mark.pt=pt}
+ else{position(e.clientX/innerWidth-mark.x,e.clientY/innerHeight-mark.y);send({pos:[s.x,s.y]})}
+}
+document.onpointercancel=document.onpointerup=()=>mark=null
+
+
+ 
+setInterval(()=>{
+ if(!enabled||!playing||s.ending)return
+ const pitch=[98,110,82,55,49,46,41][s.level]
+ tone(pitch,5,0,.018);tone(pitch*1.505,4,.35,.012)
+ if(s.level>=3){tone(pitch*2.03,3,.8,.013);noise(2,.007)}
+},4600)

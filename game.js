@@ -59,22 +59,24 @@ let s=fresh()
 const main=$('main'),dock=$('nav'),tools=document.createElement('div')
 tools.id='tools';tools.className='glass';document.body.append(tools)
 const saveKey='stillwater-v2'
-function saved(){try{return JSON.parse(localStorage.getItem(saveKey))}catch{return null}}
+function saved(key=saveKey){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
 function lobby(message=''){
  tools.style.display='none';dock.hidden=true;dock.style.display='none'
  $('#clock').innerHTML='<div>Friday, October 13</div>2:17'
  main.innerHTML=`<article class="glass"><div class="bar">◈ &nbsp; Stillwater &nbsp; / &nbsp; Guest access</div><section>
- <h1>After Hours</h1><p>Restore your weekend at Stillwater Lake. If the desktop turns red, both of you can fight back.</p>
- ${me?'':`<div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
+ <h1>After Hours</h1><p>A text arrives at 2:17 AM. The two of you have until sunrise to decide who sent it.</p>
+ ${me?'':`<select id="mode" aria-label="Game mode"><option value="story">Story · Choose your texts</option><option value="classic">Survival · Puzzle mode</option></select><div class="row"><label>You<input id="one" maxlength="14" value="${names[0]}"></label><label>Friend<input id="two" maxlength="14" value="${names[1]}"></label></div>`}
  <div class="actions">${me?button('Join as '+names[1],'join','primary'):button('Host for two','host','primary')+button('Play locally','solo')}
- ${!me&&saved()?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume saved game</label>':''}</div>
+ ${!me&&(saved()||saved("stillwater-story"))?'<label><input type="checkbox" id="resume" checked style="width:auto"> Resume if this mode has a save</label>':''}</div>
  <p id="feedback">${message}</p><small>Psychological horror • Sudden images and sounds<br>Use a voice call to talk. Sound starts off.</small></section></article>`
 }
 function send(m){if(conn?.open)conn.send(m)}
 function start(){
  if(!me){
  names=[clean($('#one').value)||names[0],clean($('#two').value)||names[1]]
- if($('#resume')?.checked)s={...fresh(),...saved(),owner:0}
+ const story=$('#mode').value==='story'
+ const checkpoint=$('#resume')?.checked?saved(story?'stillwater-story':saveKey):null
+ s={...(story?beginStory():fresh()),...checkpoint,owner:0}
  }
  playing=true;tools.style.display='';dock.style.display='';dock.hidden=false;render()
 }
@@ -103,18 +105,24 @@ function network(){
  c.on('open',()=>{
  if(n!==attempt||live)return c.close()
  clearTimeout(timer);conn=c;live=true;status='Online'
- if(!me){send({state:s,names,ink});publishHunt();toolbar();tone(550)}
+ if(!me){
+ if(s.story&&!s.ending){s.owner=storyPage().who;render()}
+ send({state:s,names,ink});publishHunt();toolbar();tone(550)
+ }
  })
  c.on('data',m=>{
  if(c!==conn||!live||!m)return
  if(me&&m.state){names=m.names.map(clean);s=m.state;for(let k of ['app','entry','error'])s[k]=String(s[k]).replace(/[<>&"']/g,'');ink=m.ink||[];if(!playing)start();else render();return}
+ if(me&&'cam' in m){hall=m.cam;paintCamera();return}
+ if(me&&Number.isInteger(m.strike)){strike(m.strike);return}
+ if(!me&&m.bolt)return latch(1,m.bolt,m.step)
  if(me&&'danger' in m)return receiveHunt(m)
  if(me&&'heat' in m){heat=m.heat;showHunt()}
  if(me&&Number.isInteger(m.glitch)&&!hunt)flicker(m.glitch)
  if(me&&m.hands&&hunt?.id===m.id){hunt.hands=m.hands;hunt.held=m.hands.every(Boolean)?performance.now():0}
  if(!me&&m.defense)return defend(1,m.defense,m.id)
  if(Number.isFinite(m.needle)&&s.owner!==me)remoteNeedle=m.needle
- if(!me&&m.act&&s.owner===1)action(m.act,m.value)
+ if(!me&&m.act&&s.owner===1&&(!s.story||m.beat===s.beat))action(m.act,m.value)
  if(Array.isArray(m.stroke)&&m.stroke.length===4&&m.stroke.every(Number.isFinite)&&s.owner===me)draw(m.stroke)
  if(m.clear){ink=[];paint()}
  if(me&&m.fx)fx(m.fx)
@@ -124,7 +132,7 @@ function network(){
  })
  c.on('close',()=>{
  if(c!==conn)return
- live=false;hunt=null;heat=0;showHunt();status=me?'Offline':'Waiting';s.owner=0;render()
+ live=false;clearCamera();hunt=null;heat=0;showHunt();status=me?'Offline':'Waiting';s.owner=0;render()
  })
  c.on('error',fail)
  }
@@ -132,7 +140,7 @@ function network(){
 function toolbar(){
  const player=names[s.owner]
  tools.innerHTML=`<span>${live?'● ':''}${status} · ${player} ${s.owner===me?'controls':'controls · draw'}</span>`+
- (live?(s.owner===me?button('Pass','pass'):'')+button('Clear ink','clear'):
+ (live?(s.owner===me&&(!s.story||(!s.ending&&storyPage().app!=='Messages'))?button('Pass','pass'):'')+button('Clear ink','clear'):
  status==='Waiting'?button('Invite','invite'):status==='Offline'?button('Retry','retry'):'')
 }
 function sync(){try{localStorage.setItem(saveKey,JSON.stringify(s))}catch{};send({state:s,names,ink});render()}
@@ -152,6 +160,7 @@ const hints=[
 ]
 const photos=[[1,'19:36','Living room'],[4,'18:42','Dock'],[0,'19:04','From the boat'],[5,'19:18','Tool shed'],[2,'02:16','Motion • Living room'],[6,'02:17','Remote login']]
 function content(){
+ if(s.story)return storyView()
  const l=s.level,a=names[0],b=names[1],p=photos[s.photo]
  const thread=[
  [a,'found the old memory card :)',b,'please tell me you got the one of the lake',a,'yeah. the backup wants the time of the first picture. try Photos → Archive'],
@@ -179,7 +188,7 @@ function content(){
  if(s.app==='Recorder')return `<h2>Wall phone</h2><small>Incoming · 02:09 · 00:04</small><div class="track">${s.melody.map((v,i)=>`<i style="bottom:45%;left:${10+i*18}%"></i>`).join('')}</div>${button('▶  Play tape','play','primary')}<p></p><small>${'Watch the height of each pulse. Low, middle or high.'}</small>`
  if(l===6&&s.lights&&s.app==='Archive')return `<small>REMOTE ACCESS · 03 USERS</small><h2>Cut the power</h2><p>Turn off all nine lights. Each switch flips itself and its direct neighbors. In pairs, take turns.</p><div class="grid">${Array.from({length:9},(_,i)=>button(s.lights&(1<<i)?'◆':'·','lamp'+i,s.lights&(1<<i)?'lit':'')).join('')}</div>${button('Reset switches','power')}`
  if(s.app==='Help'&&l===6&&!s.lights)return '<h2>Eject disk</h2><p>Read the last note, then decide whether to keep the photos in Archive.</p>'
- if(s.app==='Help')return `<h2>${titles[l]}</h2><p>Open apps from the dock. Read Messages and Notes, inspect Photos and Recorder, then unlock Archive. Pass gives the other player control. While watching, tap to mark a dot or drag to draw. Use the keypad and arrows on screen. Hold the Pencil tip down for breath attacks. App changes and mistakes attract it. During attacks, both players act. Follow the red screen.</p><p>Keyboard · 1–5 open apps, P passes control, arrows move, Space locks a frequency. During attacks, use the numbered keys or hold Space.</p><p>${hints[l].slice(0,s.hint).join('<br>')}</p>${s.hint<2?button('Reveal hint','hint'):''} ${button('Restart…','reset')}`
+ if(s.app==='Help')return `<h2>${titles[l]}</h2><p>Open apps from the dock. Read Messages and Notes, inspect Photos and Recorder, then unlock Archive. Pass gives the other player control. While watching, tap to mark a dot or drag to draw. Use the keypad and arrows on screen. Hold the Pencil tip down for breath attacks. When Hall 03 opens, the watcher taps Lock door. The other player taps Cut feed. Your names show whose turn it is. Solo players do both. During attacks, both players act. Follow the red screen.</p><p>Keyboard · 1–5 open apps, P passes control, arrows move, Space locks a frequency. During attacks, use the numbered keys or hold Space.</p><p>${hints[l].slice(0,s.hint).join('<br>')}</p>${s.hint<2?button('Reveal hint','hint'):''} ${button('Restart…','reset')}`
  if(s.app==='Restart')return '<p>Erase this checkpoint for both players?</p>'+button('Start over','confirm')+' '+button('Cancel','Help')
  if(s.app==='Ending')return scene(s.ending==='keep'?6:7)+`<h2>${s.ending==='keep'?'Three guests':'Morning'}</h2><p>${s.ending==='keep'?a+' and '+b+' saved six photographs. At dawn a seventh appears. It shows the backs of your heads, lit by the same blue screen.':a+' and '+b+' reach the dock at sunrise. Across the water there’s a clearing where the cabin stood. In the silence, one of you laughs. The echo gets it right this time.'}</p><small>Ending ${s.ending==='keep'?1:2} of 2</small><div class="actions">${button('Revisit choice','again')+button('New game','confirm')}</div>`
  const labels=l===2?['Low','Middle','High']:null
@@ -197,17 +206,24 @@ function render(){
  showHunt()
  mark=null
  toolbar()
- let t=['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
+ let t=s.story?['2:17','2:39','3:03','3:44','4:56','6:11'][s.chapter]:['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
  $('#time').textContent=t+' AM';$('#clock').innerHTML='<div>Friday, October 13</div>'+t
  $('#lake').style.filter=s.ending?'none':`brightness(${1-s.level*.09}) hue-rotate(${s.level*5}deg)`
  document.body.classList.toggle('watching',s.owner!==me)
- dock.innerHTML=Object.keys(art).map(k=>`<button title="${k}" aria-label="${k}" data-act="${k}" class="${s.app===k?'active':''}">${icon(k)}</button>`).join('')
+ dock.innerHTML=Object.keys(art).map(k=>`<button title="${k}" aria-label="${k}" data-act="${k}" class="${s.app===k?'active':''} ${s.story&&!s.ending&&storyPage().app===k?'guide':''}">${icon(k)}</button>`).join('')
  main.innerHTML=s.app?`<article class="glass ${s.big?'big':''}"><div class="bar"><div class="lights"><button aria-label="Close" data-act="close"></button><button aria-label="Minimize" data-act="close"></button><button aria-label="Zoom" data-act="zoom"></button></div>${s.app}</div><section>${content()}</section><canvas width="1000" height="1000"></canvas></article>`:''
  if(!s.app)return
  if(previousApp===s.app)$('article').style.animation='none';previousApp=s.app;position(s.x,s.y);paint();scrollToPart(s.scroll)
  $('section').onscroll=e=>{
  if(s.owner!==me)return
  let el=e.target;s.scroll=el.scrollTop/Math.max(1,el.scrollHeight-el.clientHeight);send({scroll:s.scroll})
+ }
+ if(s.story){
+ const pane=$('section')
+ if(!s.history&&!s.ending&&s.app==='Messages'&&storyPage().app==='Messages')pane.scrollTop=pane.scrollHeight
+ if(!live&&status!=='Local'){
+ pane.innerHTML='<div class="waitFor">Waiting for your friend. '+(me?'Reconnect to the host.':'Tap Invite when it appears above, then send the link to '+names[1]+'.')+'</div>'
+ }
  }
  if($('#entry'))$('#entry').oninput=e=>{edit(e.target.value);send({edit:s.entry})}
 }
@@ -234,11 +250,14 @@ function next(){
  if(live)s.owner=1-s.owner
  if(s.level===3||s.level===6){
  const target=s.level
- setTimeout(()=>{if(s.level>=target&&!hunt&&!s.ending&&performance.now()>quiet)startHunt()},3400)
+ setTimeout(()=>{if(s.level>=target&&!hunt&&!s.ending&&performance.now()>quiet&&!hall&&!breachAt)startHunt()},3400)
  }
 }
 function action(a,v){
  if(hunt||typeof a!=='string')return
+ if(hall&&['keep','leave'].includes(a))return
+ if(!s.story)observeOpen(a)
+ if(s.story){if(live||status==='Local')storyHandle(a);return}
  if(!s.ending&&taskAction(a,v))return
  if(!s.ending&&(Object.hasOwn(art,a)||/^photo[0-5]$/.test(a)))stir(4+roll(9))
  if(hunt)return
@@ -255,15 +274,15 @@ function action(a,v){
  else if(a==='close')openApp('')
  else if(a==='hint')s.hint=Math.min(2,s.hint+1)
  else if(a==='reset')openApp('Restart')
- else if(a==='confirm'){s=fresh();ink=[];heat=0;quiet=0;publishHunt()}
+ else if(a==='confirm'){clearCamera();s=fresh();ink=[];heat=0;quiet=0;publishHunt()}
  else if(a==='again'){s.ending='';openApp('Archive')}
  else if(/^photo[0-5]$/.test(a)){
   let i=+a.at(-1);if(i>3&&s.level<i-1)return
   s.photo=i;openApp('Photos')
-  if(i===5&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&!s.ending)effect('visitor')},1250)}
+  if(i===5&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&!hall&&!s.ending)effect('visitor')},1250)}
  }
  else if(a==='tag'&&s.level===3&&s.photo===4){
-  if(v){next();effect('face')}else s.error='No movement here. Try the doorway.'
+  if(v){next();if(!hall)effect('face')}else s.error='No movement here. Try the doorway.'
  }
  else if(a==='play'){effect('tape');s.heard=true}
  else if(/^key[0-3]$/.test(a)){
@@ -276,13 +295,13 @@ function action(a,v){
   if((s.level===0&&s.entry==='1842')||(s.level===2&&s.entry===s.melody.join('')))next()
   else{stir(13);s.error='No match. Help has a clue.';s.entry='';effect('knock')}
  }
- else if(s.level===6&&!s.lights&&['keep','leave'].includes(a)){if(!s.escapes){if(!live&&status!=='Local'){s.error='Invite your partner to finish.';sync();return}startHunt();return} s.ending=a;openApp('Ending');if(a==='keep')effect('visitor');else effect('ping')}
+ else if(s.level===6&&!s.lights&&['keep','leave'].includes(a)){if(!s.escapes){if(!live&&status!=='Local'){s.error='Invite your partner to finish.';sync();return}startHunt();return} clearCamera();s.ending=a;openApp('Ending');if(a==='keep')effect('visitor');else effect('ping')}
  sync()
 }
 function effectPitch(i){effect('note'+i)}
 function request(a,v){
  if(!playing||s.owner!==me||hunt)return
- if(me)send({act:a,value:v});else action(a,v)
+ if(me)send({act:a,value:v,beat:s.beat});else action(a,v)
 }
 document.onclick=async e=>{
  const a=e.target.closest('[data-act]')?.dataset.act
@@ -334,7 +353,7 @@ document.onpointercancel=document.onlostpointercapture=e=>{if(mark?.id===e.point
 window.addEventListener('blur',()=>mark=null)
 
 setInterval(()=>{
- if(!enabled||!playing||s.ending)return
+ if(!enabled||!playing||s.ending||hall||breachAt||$('#strike'))return
  const pitch=[98,110,82,55,49,46,41][s.level]
  tone(pitch,5,0,.018);tone(pitch*1.505,4,.35,.012)
  if(s.level>=3){tone(pitch*2.03,3,.8,.013);noise(2,.007)}

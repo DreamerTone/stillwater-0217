@@ -18,7 +18,7 @@ function receiveHunt(m){
  showHunt()
 }
 function showHunt(){
- trace.hidden=!playing||s.level===0||!!s.ending||!!hunt
+ trace.hidden=true
  trace.textContent=heat>77?'● IN THE ROOM':heat>48?'◉ FOOTSTEPS':'◌ LISTENING'
  trace.style.setProperty('--heat',heat+'%')
  panel.hidden=!hunt
@@ -48,17 +48,18 @@ function showHunt(){
  }
  panel.innerHTML=`<div class="panic"><small>STILLWATER / CONNECTION HIJACKED</small><h1>${title}</h1><p>${body}</p>${buttons}${h.dead?'':'<div class="life"><i></i></div><output></output>'}</div>`
 }
-function startHunt(mode=pick([0,1,2].filter(i=>i!==lastMode))){
- if(me||hunt||!playing||s.ending||(!live&&status!=='Local'))return
- lastMode=mode
+function startHunt(mode=pick([0,1,2].filter(i=>i!==lastMode)),caughtInHall=false){
+ if(me||hunt||hall||!playing||s.ending||(!live&&status!=='Local'))return
+ breachAt=0;armedAt=0;lastMode=mode
  const duration=[17500,13500,11500][mode]+(s.level<3?4000:0)
  const tiles=Array.from({length:8},(_,i)=>live?i%2:0)
  for(let i=7;i>0;i--){let j=roll(i+1);[tiles[i],tiles[j]]=[tiles[j],tiles[i]]}
  hunt={id:++serial,mode,duration,step:0,first:roll(2),tiles,code:Array.from({length:5},()=>roll(4)),hands:[false,false],held:0}
- deadline=performance.now()+duration;effect('knock');publishHunt()
+ deadline=performance.now()+duration;if(!caughtInHall){effect('knock');publishHunt()}
 }
 function escapeHunt(){
- s.escapes++;heat=0;quiet=performance.now()+13500
+ if(s.story){hunt=null;publishHunt();return storyMove('breathe')}
+ s.escapes++;heat=0;quiet=performance.now()+13500;if(roll(3)===0)breachAt=performance.now()+2200
  hunt=null;publishHunt();effect('ping');sync()
 }
 function caught(){
@@ -69,8 +70,12 @@ function defend(who,key,id){
  if(!h||h.id!==id||me)return
  if(h.dead){
  if(who===0&&key==='retry'){
- const {level,escapes}=s
- s={...fresh(),level,escapes,photo:level>=4?4:0}
+ if(s.story){
+ hunt=null;publishHunt()
+ return storyMove(s.beat==='guard'?'hallway':'chase')
+ }
+ const {level,escapes,visits}=s
+ s={...fresh(),level,escapes,visits,photo:level>=4?4:0}
  ink=[];hunt=null;heat=0;quiet=performance.now()+18000;publishHunt();sync()
  }
  return
@@ -115,13 +120,14 @@ function flicker(type){
  setTimeout(()=>{ghost.hidden=true},[1800,2900,260,2500,3300,3600,2650][type])
 }
 function stir(amount){
- if(me||!playing||!s.level||s.ending||hunt||(!live&&status!=='Local'))return
+ if(s.story)return
+ if(me||!playing||!s.level||s.ending||hunt||hall||breachAt||(!live&&status!=='Local'))return
  const now=performance.now()
  if(now<quiet)return
  heat=Math.min(100,heat+amount)
- if(heat>=100)return startHunt()
+ if(heat>=100)return roll(3)===0||!s.visits?startCamera():startHunt()
  if(now-lastGlitch>9000&&heat>23&&roll(100)<(amount>3?52:9)){
- const type=roll(7);lastGlitch=now;flicker(type);send({glitch:type})
+ const type=pick([1,3,5,6]);lastGlitch=now;flicker(type);send({glitch:type})
  }
  send({heat});showHunt()
 }

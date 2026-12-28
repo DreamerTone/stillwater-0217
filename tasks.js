@@ -21,7 +21,7 @@ function taskView(){
 function finishTask(){
  const level=s.level
  next()
- if(level===4&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&s.level===5)effect('visitor')},1900)}
+ if(level===4&&!s.seen){s.seen=true;setTimeout(()=>{if(!hunt&&!hall&&s.level===5)effect('visitor')},1900)}
  sync()
 }
 function taskAction(a,v){
@@ -71,7 +71,7 @@ function sweep(now){
 }
 requestAnimationFrame(sweep)
 window.addEventListener('keydown',e=>{
- if(!playing||hunt||s.owner!==me||s.level!==4||s.app!=='Archive')return
+ if(s.story||!playing||hunt||s.owner!==me||s.level!==4||s.app!=='Archive')return
  const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key)
  if(i!==-1){e.preventDefault();request('walk'+i)}
 })

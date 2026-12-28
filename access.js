@@ -257,6 +257,8 @@
   const split=delayedCues[id]
   notice.textContent = '[' + prefix + (split?.[0]||cues.get(id)) + ']'
   if(split){
+   // A background loop must not replace the second half of a caption.
+   quietUntil=Math.max(quietUntil,now+split[1]+1600)
    cueTimer=schedule(()=>{
     if(!prefs.captions)return
     notice.textContent='['+split[2]+']'

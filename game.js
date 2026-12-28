@@ -427,7 +427,7 @@ function render(){
  mark=null
  if(s.story&&!ghost.hidden)ghost.hidden=true
  toolbar()
- document.body.classList.toggle('duo',joint())
+ document.body.classList.toggle('duo',!!joint())
  document.body.classList.toggle('long',!!s.long)
  let t=s.long?timeFor(s):s.story?['2:17','2:39','3:03','3:44','4:56','6:11'][s.chapter]:['2:17','2:18','2:19','2:20','2:21','2:22','2:17'][s.level]
  $('#time').textContent=t+' AM';$('#clock').innerHTML='<div>Friday, October 13</div>'+t
